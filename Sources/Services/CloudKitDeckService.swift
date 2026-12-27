@@ -23,13 +23,13 @@ final class CloudKitDeckService {
     private(set) var communityDecks: [WordDeck] = []
     private(set) var state: LoadState = .idle
 
-    @ObservationIgnored private let containerIdentifier: String
+    @ObservationIgnored private let containerIdentifier: String?
     @ObservationIgnored private var container: CKContainer?
     /// Test seam: lets unit tests exercise the save path without a real iCloud account.
     @ObservationIgnored private let saveHandler: (@MainActor (WordDeck) async -> Bool)?
 
     init(
-        containerIdentifier: String = "iCloud.com.example.infiltrado",
+        containerIdentifier: String? = nil,
         saveHandler: (@MainActor (WordDeck) async -> Bool)? = nil
     ) {
         self.containerIdentifier = containerIdentifier
@@ -105,7 +105,12 @@ final class CloudKitDeckService {
 
     private func resolvedContainer() -> CKContainer {
         if let container { return container }
-        let newContainer = CKContainer(identifier: containerIdentifier)
+        let newContainer: CKContainer
+        if let containerIdentifier {
+            newContainer = CKContainer(identifier: containerIdentifier)
+        } else {
+            newContainer = CKContainer.default()
+        }
         container = newContainer
         return newContainer
     }

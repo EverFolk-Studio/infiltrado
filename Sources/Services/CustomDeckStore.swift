@@ -66,7 +66,7 @@ final class CustomDeckStore {
             let directory = fileURL.deletingLastPathComponent()
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let data = try JSONEncoder().encode(decks)
-            try data.write(to: fileURL, options: [.atomic])
+            try data.write(to: fileURL, options: [.atomic, .completeFileProtection])
         } catch {
             // Silent fallback: the in-memory list still works for the current session.
         }
