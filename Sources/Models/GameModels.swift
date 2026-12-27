@@ -356,6 +356,78 @@ extension WordDeck {
                 WordPair(civilianWord: "Brunch", impostorWord: "Desayuno", hint: "Comida a media mañana"),
                 WordPair(civilianWord: "Tapa", impostorWord: "Ración", hint: "Picoteo en el bar")
             ]
+        ),
+        WordDeck(
+            id: "builtin.culturapop",
+            title: "Cine y Cultura Pop",
+            subtitle: "Series, música y pantallas",
+            iconName: "tv.fill",
+            pairs: [
+                WordPair(civilianWord: "Netflix", impostorWord: "HBO", hint: "Plataforma para maratonear"),
+                WordPair(civilianWord: "Batman", impostorWord: "Spider-Man", hint: "Superhéroe con máscara"),
+                WordPair(civilianWord: "Harry Potter", impostorWord: "El Señor de los Anillos", hint: "Saga de fantasía y magia"),
+                WordPair(civilianWord: "Óscar", impostorWord: "Goya", hint: "Estatuilla de premio de cine"),
+                WordPair(civilianWord: "Concierto", impostorWord: "Musical", hint: "Música en directo con público"),
+                WordPair(civilianWord: "Disney", impostorWord: "Pixar", hint: "Películas de animación"),
+                WordPair(civilianWord: "Reguetón", impostorWord: "Pop", hint: "Género musical muy bailable"),
+                WordPair(civilianWord: "Videojuego", impostorWord: "Juego de mesa", hint: "Partida con amigos"),
+                WordPair(civilianWord: "Podcast", impostorWord: "Radio", hint: "Audio para escuchar de camino"),
+                WordPair(civilianWord: "YouTube", impostorWord: "Twitch", hint: "Vídeos y directos online")
+            ]
+        ),
+        WordDeck(
+            id: "builtin.casa",
+            title: "Casa y Convivencia",
+            subtitle: "Rutinas bajo el mismo techo",
+            iconName: "house.fill",
+            pairs: [
+                WordPair(civilianWord: "Sofá", impostorWord: "Sillón", hint: "Donde te tiras en el salón"),
+                WordPair(civilianWord: "Lavadora", impostorWord: "Lavavajillas", hint: "Electrodoméstico que limpia"),
+                WordPair(civilianWord: "IKEA", impostorWord: "Leroy Merlin", hint: "Montar cosas en casa"),
+                WordPair(civilianWord: "Pijama", impostorWord: "Chándal", hint: "Ropa cómoda de estar por casa"),
+                WordPair(civilianWord: "Mudanza", impostorWord: "Reforma", hint: "Cajas, polvo y cambios"),
+                WordPair(civilianWord: "Planta", impostorWord: "Mascota", hint: "Hay que cuidarla en casa"),
+                WordPair(civilianWord: "Tupper", impostorWord: "Fiambrera", hint: "Comida guardada para otro día"),
+                WordPair(civilianWord: "Alarma", impostorWord: "Siesta", hint: "Reloj y descanso"),
+                WordPair(civilianWord: "Balcón", impostorWord: "Terraza", hint: "Salir al aire sin salir de casa"),
+                WordPair(civilianWord: "Manta", impostorWord: "Edredón", hint: "Para taparse en invierno")
+            ]
+        ),
+        WordDeck(
+            id: "builtin.profesiones",
+            title: "Profesiones",
+            subtitle: "Oficios y vocaciones",
+            iconName: "briefcase.fill",
+            pairs: [
+                WordPair(civilianWord: "Médico", impostorWord: "Enfermero", hint: "Bata blanca en el hospital"),
+                WordPair(civilianWord: "Piloto", impostorWord: "Astronauta", hint: "Mandos y alturas"),
+                WordPair(civilianWord: "Chef", impostorWord: "Pastelero", hint: "Delantal en la cocina"),
+                WordPair(civilianWord: "Detective", impostorWord: "Policía", hint: "Pistas e investigación"),
+                WordPair(civilianWord: "Arquitecto", impostorWord: "Ingeniero", hint: "Planos y estructuras"),
+                WordPair(civilianWord: "Abogado", impostorWord: "Juez", hint: "Juicio y leyes"),
+                WordPair(civilianWord: "Periodista", impostorWord: "Fotógrafo", hint: "Noticias y actualidad"),
+                WordPair(civilianWord: "Profesor", impostorWord: "Entrenador", hint: "Enseñar y guiar"),
+                WordPair(civilianWord: "Mago", impostorWord: "Ilusionista", hint: "Trucos en el escenario"),
+                WordPair(civilianWord: "Bombero", impostorWord: "Socorrista", hint: "Emergencias y rescate")
+            ]
+        ),
+        WordDeck(
+            id: "builtin.confesiones",
+            title: "Picante Suave",
+            subtitle: "Secretos, citas y confesiones",
+            iconName: "flame.fill",
+            pairs: [
+                WordPair(civilianWord: "Beso robado", impostorWord: "Guiño", hint: "Coqueteo sin palabras"),
+                WordPair(civilianWord: "Ex", impostorWord: "Crush", hint: "Alguien que marca una historia"),
+                WordPair(civilianWord: "Celos", impostorWord: "Envidia", hint: "Sentimiento que cuesta admitir"),
+                WordPair(civilianWord: "Secreto", impostorWord: "Rumor", hint: "Algo que se cuenta en voz baja"),
+                WordPair(civilianWord: "Despedida", impostorWord: "Boda", hint: "Fiesta antes o durante el sí quiero"),
+                WordPair(civilianWord: "Match", impostorWord: "Like", hint: "Señal de interés en una app"),
+                WordPair(civilianWord: "Mentira piadosa", impostorWord: "Excusa", hint: "Para salir del paso"),
+                WordPair(civilianWord: "Regalo sorpresa", impostorWord: "Carta de amor", hint: "Detalle especial"),
+                WordPair(civilianWord: "Masaje", impostorWord: "Abrazo", hint: "Contacto para relajarse"),
+                WordPair(civilianWord: "Verdad o reto", impostorWord: "Yo nunca", hint: "Juego nocturno con amigos")
+            ]
         )
     ]
 }
