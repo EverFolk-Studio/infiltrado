@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F7F3EB">
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="/infiltrado/icon.png">
+  <title>Página no encontrada · Infiltrado</title>
+  <style>
+    :root {
+      --paper: #F7F3EB;
+      --card: #FFFCF7;
+      --ink: #16161A;
+      --ink-soft: #5F594F;
+      --crimson: #D63826;
+      --border: #E2D9C8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    }
+    .box {
+      max-width: 460px;
+      width: 100%;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 22px;
+      padding: 32px 28px;
+      text-align: center;
+      box-shadow: 0 12px 28px rgba(22, 22, 26, 0.06);
+    }
+    .code {
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--crimson);
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-family: "New York", Georgia, serif;
+      font-size: 32px;
+      line-height: 1.15;
+    }
+    p {
+      margin: 0 0 24px;
+      color: var(--ink-soft);
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    a.btn {
+      display: inline-block;
+      background: var(--crimson);
+      color: #FFFFFF;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 15px;
+      padding: 13px 22px;
+      border-radius: 14px;
+    }
+    a.btn:focus-visible {
+      outline: 3px solid var(--ink);
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body>
+  <main class="box">
+    <p class="code">Error 404</p>
+    <h1>Esta carta no está en la mesa</h1>
+    <p>La página que buscas no existe o se ha movido. Vuelve a la portada de Infiltrado para consultar las reglas o el soporte.</p>
+    <a class="btn" href="/infiltrado/">Volver a Infiltrado</a>
+  </main>
+</body>
+</html>
