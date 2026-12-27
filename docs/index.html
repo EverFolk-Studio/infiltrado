@@ -22,7 +22,7 @@
       --ink-soft: #5F594F;
       --ink-faint: #8B8376;
       --crimson: #D63826;
-      --forest: #1E6B4B;
+      --forest: #174D38;
       --gold: #8A6418;
       --border: rgba(22, 22, 26, 0.14);
       --hairline: rgba(22, 22, 26, 0.10);
@@ -281,7 +281,7 @@
     }
 
     .feature.forest .glyph {
-      background: rgba(30, 107, 75, 0.1);
+      background: rgba(23, 77, 56, 0.1);
       color: var(--forest);
     }
 
@@ -491,13 +491,25 @@
       font-weight: 600;
     }
 
-    footer.site a {
+    footer.site a,
+    footer.site .cookie-prefs-link {
       color: var(--ink-soft);
       text-decoration: none;
       margin-left: 16px;
     }
 
-    footer.site a:hover { color: var(--crimson); }
+    footer.site .cookie-prefs-link {
+      appearance: none;
+      -webkit-appearance: none;
+      background: none;
+      border: 0;
+      padding: 0;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    footer.site a:hover,
+    footer.site .cookie-prefs-link:hover { color: var(--crimson); }
 
     @media (max-width: 900px) {
       .hero { grid-template-columns: 1fr; gap: 28px; padding: 36px 0 32px; }
@@ -521,7 +533,8 @@
       nav.links a { padding: 8px 10px; }
       .steps { grid-template-columns: 1fr; }
       .legal-strip { padding: 24px 20px; border-radius: 20px; }
-      footer.site a { margin-left: 0; margin-right: 14px; }
+      footer.site a,
+      footer.site .cookie-prefs-link { margin-left: 0; margin-right: 14px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -543,6 +556,7 @@
           <a href="support.html">Soporte</a>
           <a href="privacy.html">Privacidad</a>
           <a href="terms.html">Términos</a>
+          <a href="refunds.html">Reembolsos</a>
         </nav>
       </div>
       <div class="rule" aria-hidden="true"></div>
@@ -654,6 +668,7 @@
         <div class="legal-links">
           <a href="privacy.html">Política de Privacidad</a>
           <a href="terms.html">Términos de Uso</a>
+          <a href="refunds.html">Devoluciones y Reembolsos</a>
           <a href="support.html">Soporte</a>
           <a href="mailto:contact@everfolkstudio.es">Contacto</a>
         </div>
@@ -664,11 +679,15 @@
   <footer class="site wrap">
     <span>© 2026 EverFolk Studio · Infiltrado</span>
     <span>
+      <a href="index.html">Inicio</a>
       <a href="privacy.html">Privacidad</a>
       <a href="terms.html">Términos</a>
+      <a href="refunds.html">Reembolsos</a>
       <a href="support.html">Soporte</a>
       <a href="mailto:contact@everfolkstudio.es">Contacto</a>
+      <button type="button" class="cookie-prefs-link" data-cookie-prefs aria-haspopup="dialog">Preferencias de cookies</button>
     </span>
   </footer>
+  <script src="cookies.js" defer></script>
 </body>
 </html>

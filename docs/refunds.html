@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F7F3EB">
+  <meta name="description" content="Política de devoluciones y reembolsos de Infiltrado, el juego de palabras secretas e infiltrados de EverFolk Studio.">
+  <link rel="canonical" href="https://everfolkstudio.es/infiltrado/refunds.html">
+  <link rel="icon" type="image/png" href="icon.png">
+  <title>Devoluciones y Reembolsos · Infiltrado</title>
+  <style>
+    :root {
+      --paper: #F7F3EB;
+      --paper-deep: #EFE7DA;
+      --card: #FFFCF7;
+      --ink: #16161A;
+      --ink-soft: #5F594F;
+      --ink-faint: #8B8376;
+      --crimson: #D63826;
+      --forest: #174D38;
+      --gold: #8A6418;
+      --border: rgba(22, 22, 26, 0.14);
+      --hairline: rgba(22, 22, 26, 0.10);
+      --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { -webkit-text-size-adjust: 100%; }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 12% -10%, rgba(255, 255, 255, 0.9), transparent 42%),
+        var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 17px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      width: min(100% - 40px, 760px);
+      margin: 0 auto;
+    }
+
+    header.site { padding: 26px 0 0; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    .seal {
+      display: inline-grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--crimson);
+      color: var(--paper);
+      font-family: var(--serif);
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1;
+      box-shadow: inset 0 0 0 2px rgba(247, 243, 235, 0.22), 0 1px 2px rgba(58, 42, 24, 0.22);
+    }
+
+    .brand-name {
+      font-family: var(--serif);
+      font-weight: 700;
+      font-size: 22px;
+      letter-spacing: -0.01em;
+    }
+
+    nav.links {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    nav.links a {
+      color: var(--ink-soft);
+      text-decoration: none;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    nav.links a:hover { color: var(--ink); }
+
+    nav.links a[aria-current="page"] {
+      color: var(--crimson);
+      background: var(--card);
+      border-color: var(--border);
+    }
+
+    .rule {
+      height: 1px;
+      margin-top: 18px;
+      background: linear-gradient(90deg, var(--ink), var(--ink) 18%, var(--border) 18%, var(--border));
+      opacity: 0.85;
+    }
+
+    .hero { padding: 44px 0 28px; }
+
+    .eyebrow {
+      margin: 0 0 12px;
+      color: var(--crimson);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: var(--serif);
+      font-weight: 700;
+      font-size: clamp(2.3rem, 7vw, 3.4rem);
+      line-height: 1.04;
+      letter-spacing: -0.025em;
+    }
+
+    .lede {
+      margin: 18px 0 0;
+      max-width: 56ch;
+      color: var(--ink-soft);
+      font-size: clamp(1.02rem, 2.4vw, 1.15rem);
+    }
+
+    .meta {
+      margin: 18px 0 0;
+      color: var(--ink-faint);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    main { padding-bottom: 24px; }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin: 8px 0 34px;
+    }
+
+    .summary-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 6px 18px rgba(58, 42, 24, 0.06);
+    }
+
+    .summary-item strong {
+      display: block;
+      font-family: var(--serif);
+      font-size: 1.08rem;
+      margin-bottom: 4px;
+    }
+
+    .summary-item span {
+      display: block;
+      color: var(--ink-soft);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    section.card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px 26px 8px;
+      margin: 0 0 16px;
+      box-shadow: 0 8px 24px rgba(58, 42, 24, 0.06);
+    }
+
+    section.card h2 {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      margin: 0 0 12px;
+      font-family: var(--serif);
+      font-size: clamp(1.3rem, 3.6vw, 1.55rem);
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+
+    section.card h2 .num {
+      flex: none;
+      color: var(--crimson);
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+    }
+
+    section.card h3 {
+      margin: 22px 0 6px;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+    }
+
+    section.card p,
+    section.card li {
+      color: var(--ink-soft);
+      font-size: 15.5px;
+    }
+
+    section.card p { margin: 0 0 14px; }
+
+    section.card ul,
+    section.card ol {
+      margin: 0 0 16px;
+      padding-left: 1.25em;
+    }
+
+    section.card li { margin-bottom: 8px; }
+
+    section.card li strong { color: var(--ink); }
+
+    .callout {
+      border-left: 3px solid var(--forest);
+      background: rgba(23, 77, 56, 0.07);
+      border-radius: 0 12px 12px 0;
+      padding: 12px 16px;
+      margin: 4px 0 18px;
+      color: var(--ink-soft);
+      font-size: 15px;
+    }
+
+    a { color: var(--crimson); text-underline-offset: 2px; }
+
+    a:hover { color: var(--ink); }
+
+    footer.site {
+      margin-top: 30px;
+      padding: 22px 0 40px;
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 20px;
+      flex-wrap: wrap;
+      color: var(--ink-faint);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    footer.site a,
+    footer.site .cookie-prefs-link {
+      color: var(--ink-soft);
+      text-decoration: none;
+      margin-left: 16px;
+    }
+
+    footer.site .cookie-prefs-link {
+      appearance: none;
+      -webkit-appearance: none;
+      background: none;
+      border: 0;
+      padding: 0;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    footer.site a:hover,
+    footer.site .cookie-prefs-link:hover { color: var(--crimson); }
+
+    @media (max-width: 640px) {
+      body { font-size: 16px; }
+      .wrap { width: min(100% - 30px, 760px); }
+      .hero { padding: 32px 0 22px; }
+      .summary { grid-template-columns: 1fr; }
+      section.card { padding: 20px 18px 4px; border-radius: 18px; }
+      nav.links a { padding: 8px 10px; }
+      footer.site a,
+      footer.site .cookie-prefs-link { margin-left: 0; margin-right: 14px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site">
+    <div class="wrap">
+      <div class="topbar">
+        <a class="brand" href="index.html" aria-label="Infiltrado, inicio">
+          <span class="seal" aria-hidden="true">I</span>
+          <span class="brand-name">Infiltrado</span>
+        </a>
+        <nav class="links" aria-label="Navegación principal">
+          <a href="index.html">Inicio</a>
+          <a href="support.html">Soporte</a>
+          <a href="privacy.html">Privacidad</a>
+          <a href="terms.html">Términos</a>
+          <a href="refunds.html" aria-current="page">Reembolsos</a>
+        </nav>
+      </div>
+      <div class="rule" aria-hidden="true"></div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="hero">
+      <p class="eyebrow">EverFolk Studio · Política de devoluciones y reembolsos</p>
+      <h1>Compras claras,<br>reembolsos sin vueltas.</h1>
+      <p class="lede">Esta política explica el precio de Infiltrado y cómo se tramitan las devoluciones y reembolsos de cualquier compra realizada en la App Store de Apple.</p>
+      <p class="meta">Última actualización: diciembre de 2026</p>
+    </div>
+
+    <div class="summary" aria-label="Resumen rápido">
+      <div class="summary-item">
+        <strong>Gratis ahora mismo</strong>
+        <span>Infiltrado es gratuita y no tiene compras integradas ni suscripciones activas.</span>
+      </div>
+      <div class="summary-item">
+        <strong>Reembolsos vía Apple</strong>
+        <span>Las compras de la App Store se gestionan y reembolsan directamente desde Apple.</span>
+      </div>
+      <div class="summary-item">
+        <strong>Derechos UE intactos</strong>
+        <span>Se respetan los derechos de desistimiento y consumo que te reconozca la ley.</span>
+      </div>
+    </div>
+
+    <section class="card" id="gratuita">
+      <h2><span class="num">01</span>Infiltrado es gratuita</h2>
+      <p>Actualmente <strong>Infiltrado es una aplicación gratuita</strong>. No tiene compras integradas, suscripciones, anuncios de pago ni cargos ocultos. Descargarla y usar todas sus funciones descritas no genera ningún coste para el usuario.</p>
+      <p>Como no existe ningún pago asociado a la app, tampoco hay importes que devolver. Si en el futuro se añadieran funciones de pago, se indicarían claramente antes de cualquier compra y esta política se actualizaría en consecuencia.</p>
+    </section>
+
+    <section class="card" id="app-store">
+      <h2><span class="num">02</span>Compras futuras en la App Store</h2>
+      <p>Si en el futuro Infiltrado incorpora compras integradas o suscripciones, todas ellas se procesarán a través de la <strong>App Store de Apple</strong> mediante el sistema de compras dentro de la app (In-App Purchase).</p>
+      <ul>
+        <li><strong>Precio y condiciones:</strong> el precio y la duración se mostrarán antes de confirmar la compra, según la región y la moneda de tu cuenta de Apple.</li>
+        <li><strong>Gestión de pagos:</strong> Apple tramita el cobro y conserva los datos de pago. EverFolk Studio no recibe ni almacena números de tarjeta ni credenciales bancarias.</li>
+        <li><strong>Condiciones de Apple:</strong> esas compras se rigen además por las <a href="https://www.apple.com/legal/internet-services/itunes/" rel="noopener noreferrer">Condiciones de los Servicios Multimedia de Apple</a> y las condiciones de la App Store aplicables en tu país.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="reembolsos">
+      <h2><span class="num">03</span>Devoluciones y reembolsos</h2>
+      <p>Las solicitudes de devolución o reembolso de compras realizadas en la App Store <strong>las gestiona y resuelve Apple directamente</strong>. EverFolk Studio no puede emitir reembolsos ni cancelar cobros procesados por Apple.</p>
+      <p>Puedes solicitar un reembolso a Apple desde <strong><a href="https://reportaproblem.apple.com" rel="noopener noreferrer">reportaproblem.apple.com</a></strong>, siguiendo estos pasos:</p>
+      <ol>
+        <li>Accede a <a href="https://reportaproblem.apple.com" rel="noopener noreferrer">reportaproblem.apple.com</a> con el Apple ID que usaste para la compra.</li>
+        <li>Selecciona la opción de solicitar un reembolso e indica el motivo.</li>
+        <li>Elige <strong>Infiltrado</strong> y el producto o suscripción correspondiente.</li>
+        <li>Envía la solicitud y revisa su estado en la misma web de Apple o en el correo de confirmación.</li>
+      </ol>
+      <p>Apple evalúa cada solicitud conforme a sus políticas y a la legislación de consumo aplicable. La decisión final sobre el reembolso corresponde a Apple. Si el problema está relacionado con un cargo que no reconoces, contacta también con el soporte de Apple.</p>
+      <div class="callout">EverFolk Studio no recibe el pago de las compras de la App Store y no tiene acceso a los datos de tu método de pago.</div>
+    </section>
+
+    <section class="card" id="suscripciones">
+      <h2><span class="num">04</span>Suscripciones (si existieran)</h2>
+      <p>En caso de que en el futuro se ofrezcan suscripciones, se renovarían automáticamente salvo cancelación antes de la fecha de renovación, según las condiciones mostradas en la App Store.</p>
+      <ul>
+        <li><strong>Cancelar:</strong> puedes gestionar o cancelar una suscripción en <strong>Ajustes → [tu nombre] → Suscripciones</strong> en tu dispositivo iOS.</li>
+        <li><strong>Efectos de la cancelación:</strong> cancelar evita renovaciones futuras, pero no genera automáticamente un reembolso de los periodos ya cobrados.</li>
+        <li><strong>Reembolsos:</strong> cualquier reembolso de una suscripción comprada en la App Store se solicita a Apple en <a href="https://reportaproblem.apple.com" rel="noopener noreferrer">reportaproblem.apple.com</a>.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="consumidores">
+      <h2><span class="num">05</span>Derechos de los consumidores en la UE</h2>
+      <p>Si resides en la Unión Europea, como consumidor dispones de un derecho de desistimiento de 14 días para compras a distancia, con las particularidades que la normativa establece para contenido y servicios digitales.</p>
+      <p>Cuando la compra se realiza a través de la App Store, la solicitud se tramita por Apple conforme a sus condiciones y a la normativa de consumo aplicable. Nada en esta política limita los derechos imperativos que la legislación de tu país te reconozca como consumidor.</p>
+      <p>Si tienes una incidencia con una compra o con el funcionamiento de la app, puedes escribirnos a <a href="mailto:contact@everfolkstudio.es">contact@everfolkstudio.es</a> y te ayudaremos a identificar el canal adecuado.</p>
+    </section>
+
+    <section class="card" id="contacto">
+      <h2><span class="num">06</span>Contacto</h2>
+      <p>Para cualquier duda sobre esta política o sobre una compra, escribe a <strong><a href="mailto:contact@everfolkstudio.es">contact@everfolkstudio.es</a></strong> indicando la fecha de la compra, el producto y el recibo de Apple. No envíes contraseñas ni números completos de tarjeta.</p>
+      <p>También puedes consultar la <a href="privacy.html">Política de Privacidad</a>, los <a href="terms.html">Términos de Uso</a> y la página de <a href="support.html">soporte</a>. Para notificaciones de propiedad intelectual o DMCA, escribe a <strong><a href="mailto:copyright@everfolkstudio.es">copyright@everfolkstudio.es</a></strong>.</p>
+    </section>
+  </main>
+
+  <footer class="site wrap">
+    <span>© 2026 EverFolk Studio · Infiltrado</span>
+    <span>
+      <a href="index.html">Inicio</a>
+      <a href="privacy.html">Privacidad</a>
+      <a href="terms.html">Términos</a>
+      <a href="refunds.html">Reembolsos</a>
+      <a href="support.html">Soporte</a>
+      <a href="mailto:contact@everfolkstudio.es">Contacto</a>
+      <button type="button" class="cookie-prefs-link" data-cookie-prefs aria-haspopup="dialog">Preferencias de cookies</button>
+    </span>
+  </footer>
+  <script src="cookies.js" defer></script>
+</body>
+</html>

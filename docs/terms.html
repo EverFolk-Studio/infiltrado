@@ -15,7 +15,7 @@
       --ink-soft: #5F594F;
       --ink-faint: #8B8376;
       --crimson: #D63826;
-      --forest: #1E6B4B;
+      --forest: #174D38;
       --gold: #8A6418;
       --border: rgba(22, 22, 26, 0.14);
       --hairline: rgba(22, 22, 26, 0.10);
@@ -245,7 +245,7 @@
 
     .callout {
       border-left: 3px solid var(--forest);
-      background: rgba(30, 107, 75, 0.07);
+      background: rgba(23, 77, 56, 0.07);
       border-radius: 0 12px 12px 0;
       padding: 12px 16px;
       margin: 4px 0 18px;
@@ -271,13 +271,25 @@
       font-weight: 600;
     }
 
-    footer.site a {
+    footer.site a,
+    footer.site .cookie-prefs-link {
       color: var(--ink-soft);
       text-decoration: none;
       margin-left: 16px;
     }
 
-    footer.site a:hover { color: var(--crimson); }
+    footer.site .cookie-prefs-link {
+      appearance: none;
+      -webkit-appearance: none;
+      background: none;
+      border: 0;
+      padding: 0;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    footer.site a:hover,
+    footer.site .cookie-prefs-link:hover { color: var(--crimson); }
 
     @media (max-width: 640px) {
       body { font-size: 16px; }
@@ -286,7 +298,8 @@
       .summary { grid-template-columns: 1fr; }
       section.card { padding: 20px 18px 4px; border-radius: 18px; }
       nav.links a { padding: 8px 10px; }
-      footer.site a { margin-left: 0; margin-right: 14px; }
+      footer.site a,
+      footer.site .cookie-prefs-link { margin-left: 0; margin-right: 14px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -307,6 +320,7 @@
           <a href="support.html">Soporte</a>
           <a href="privacy.html">Privacidad</a>
           <a href="terms.html" aria-current="page">Términos</a>
+          <a href="refunds.html">Reembolsos</a>
         </nav>
       </div>
       <div class="rule" aria-hidden="true"></div>
@@ -377,7 +391,8 @@
     </section>
 
     <section class="card" id="disponibilidad">
-      <h2><span class="num">06</span>Disponibilidad y cambios</h2>
+      <h2><span class="num">06</span>Disponibilidad, precio y cambios</h2>
+      <p>Infiltrado es actualmente una aplicación gratuita, sin compras integradas, suscripciones ni cargos ocultos. Si en el futuro se añaden compras o suscripciones, se procesarán a través de la App Store de Apple y se aplicará la <a href="refunds.html">Política de Devoluciones y Reembolsos</a>.</p>
       <p>Intentamos que Infiltrado funcione de forma estable, pero el servicio se ofrece «tal cual» y «según disponibilidad». Algunas funciones dependen de servicios de Apple (FaceTime, SharePlay, iCloud o App Store) y pueden no estar disponibles en todos los dispositivos, regiones o versiones de iOS.</p>
       <p>Podemos publicar actualizaciones, cambiar funciones o dejar de dar soporte a versiones antiguas de la app.</p>
     </section>
@@ -400,7 +415,7 @@
 
     <section class="card" id="contacto">
       <h2><span class="num">10</span>Contacto</h2>
-      <p>Para cualquier duda sobre estos términos escribe a <strong><a href="mailto:contact@everfolkstudio.es">contact@everfolkstudio.es</a></strong> o visita la página de <a href="support.html">soporte</a>. Para notificaciones de propiedad intelectual o DMCA, escribe a <strong><a href="mailto:copyright@everfolkstudio.es">copyright@everfolkstudio.es</a></strong>.</p>
+      <p>Para cualquier duda sobre estos términos escribe a <strong><a href="mailto:contact@everfolkstudio.es">contact@everfolkstudio.es</a></strong> o visita la página de <a href="support.html">soporte</a>. Para compras o reembolsos, consulta la <a href="refunds.html">Política de Devoluciones y Reembolsos</a>. Para notificaciones de propiedad intelectual o DMCA, escribe a <strong><a href="mailto:copyright@everfolkstudio.es">copyright@everfolkstudio.es</a></strong>.</p>
     </section>
   </main>
 
@@ -408,10 +423,14 @@
     <span>© 2026 EverFolk Studio · Infiltrado</span>
     <span>
       <a href="index.html">Inicio</a>
-      <a href="support.html">Soporte</a>
       <a href="privacy.html">Privacidad</a>
       <a href="terms.html">Términos</a>
+      <a href="refunds.html">Reembolsos</a>
+      <a href="support.html">Soporte</a>
+      <a href="mailto:contact@everfolkstudio.es">Contacto</a>
+      <button type="button" class="cookie-prefs-link" data-cookie-prefs aria-haspopup="dialog">Preferencias de cookies</button>
     </span>
   </footer>
+  <script src="cookies.js" defer></script>
 </body>
 </html>
