@@ -25,3 +25,8 @@ Juego social de deducción y palabra secreta diseñado para **grupos de amigos y
 - **Parejas y Citas** (ej. *Cena romántica / Picnic*, *Aniversario / San Valentín*)
 - **Fiesta y Viajes** (ej. *Festival / Concierto*, *Camping / Hotel*)
 - **Comida y Bebida** (ej. *Sushi / Poke*, *Café / Té*)
+
+## 6. Criterios de Rendimiento, Testing y Escalabilidad
+- **Testing:** 21 tests de Swift Testing en verde (clásico + parejas, eliminación de pareja, puntuación, voto inválido, impostor a ciegas, revancha, `usedPairIds`, reinicio de marcador, mazos propios, persistencia local, fallback de CloudKit, round-trip de `SharePlayMessage.syncDeck` y `receiveSyncedDeck` sin duplicados). Compilación estricta Swift 6, `@Observable` y concurrencia completa.
+- **Rendimiento:** objetivo < 2 s por ronda en simulador iPhone 18 Pro; memoria estable con `@Observable`; SharePlay sincronización O(n) por sesión.
+- **Escalabilidad:** CloudKit base pública para mazos comunitarios con `resultsLimit: 50`; persistencia local JSON para mazos propios; soportar hasta 6 parejas (12 jugadores) en modo Parejas.

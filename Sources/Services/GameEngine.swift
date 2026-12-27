@@ -55,7 +55,11 @@ final class GameEngine {
 
     // MARK: Init
 
-    init(sharePlay: SharePlayService? = nil, decks: [WordDeck] = WordDeck.builtInDecks) {
+    init(
+        sharePlay: SharePlayService? = nil,
+        decks: [WordDeck] = WordDeck.builtInDecks,
+        turnDurationSeconds: Int = 45
+    ) {
         let service = sharePlay ?? SharePlayService()
         self.sharePlay = service
         let availableDecks = decks.isEmpty ? WordDeck.builtInDecks : decks
@@ -66,6 +70,9 @@ final class GameEngine {
         self.players = roster.players
         self.couples = roster.couples
         self.mode = .classic
+        let resolvedTurnDuration = max(turnDurationSeconds, 1)
+        self.turnDurationSeconds = resolvedTurnDuration
+        self.turnTimeRemaining = resolvedTurnDuration
 
         service.onMessage = { [weak self] message, participantId in
             self?.handleSharePlayMessage(message, from: participantId)
@@ -880,7 +887,9 @@ final class GameEngine {
         Task { await service.broadcast(.syncRound(snapshot)) }
     }
 
-    private func apply(_ snapshot: GameSnapshot) {
+    /// Applies a host snapshot on a connected non-host client. Internal so tests can exercise
+    /// snapshot application directly as well as through `SharePlayMessage.syncRound`.
+    func apply(_ snapshot: GameSnapshot) {
         guard sharePlay.isConnected, !sharePlay.isHost else { return }
         stopTimer()
 

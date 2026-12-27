@@ -901,6 +901,796 @@ struct InfiltradoTests {
         #expect(reloaded.hiddenCommunityDeckIDs.contains(communityDeck.id))
     }
 
+    // MARK: Phase 2B — Timer & turn progression
+
+    @Test("El temporizador de turno cuenta atrás hasta 0 y se reinicia al avanzar de hablante")
+    func timerCountsDownExpiresAndResetsOnSpeakerAdvance() async throws {
+        let engine = GameEngine(turnDurationSeconds: 1)
+        #expect(engine.isTimerEnabled)
+        #expect(engine.turnDurationSeconds == 1)
+        #expect(engine.turnTimeRemaining == 1)
+        advanceToSpeaking(engine)
+        #expect(engine.turnTimeRemaining == 1)
+        #expect(engine.currentSpeakerIndex == 0)
+
+        await waitUntil { engine.turnTimeRemaining == 0 }
+        #expect(engine.turnTimeRemaining == 0)
+        #expect(engine.phase == .speaking)
+        #expect(engine.currentSpeakerIndex == 0)
+
+        #expect(engine.advanceSpeaker())
+        #expect(engine.currentSpeakerIndex == 1)
+        #expect(engine.turnTimeRemaining == 1)
+
+        await waitUntil { engine.turnTimeRemaining == 0 }
+        #expect(engine.turnTimeRemaining == 0)
+        #expect(engine.phase == .speaking)
+        #expect(engine.currentSpeakerIndex == 1)
+    }
+
+    @Test("El temporizador no corre si está desactivado y se detiene al entrar en votación")
+    func timerRespectsDisabledFlagAndStopsInVoting() async throws {
+        let disabled = GameEngine(turnDurationSeconds: 1)
+        disabled.isTimerEnabled = false
+        advanceToSpeaking(disabled)
+        try? await Task.sleep(for: .milliseconds(1_200))
+        #expect(disabled.turnTimeRemaining == 1)
+        #expect(disabled.phase == .speaking)
+        let disabledViewModel = SpeakingViewModel(engine: disabled)
+        #expect(!disabledViewModel.showTimer)
+        #expect(!disabledViewModel.isTimeUp)
+
+        let engine = GameEngine(turnDurationSeconds: 1)
+        advanceToSpeaking(engine)
+        #expect(engine.goToVoting())
+        #expect(engine.phase == .voting)
+        let frozenRemaining = engine.turnTimeRemaining
+        try? await Task.sleep(for: .milliseconds(1_200))
+        #expect(engine.turnTimeRemaining == frozenRemaining)
+        #expect(engine.turnTimeRemaining == 1)
+    }
+
+    // MARK: Phase 2B — Tie voting
+
+    @Test("Un empate clásico marca wasTie y elimina por orden de mesa")
+    func classicTieVoteMarksTieAndEliminatesByTableOrder() throws {
+        let engine = GameEngine()
+        engine.setImpostorCount(1)
+        #expect(engine.startRound())
+        advanceToVoting(engine)
+
+        let players = engine.players
+        #expect(players.count == 6)
+        // Ana↔Luis tied at 2 votes; the rest split their votes.
+        let targets = [
+            players[1].id, // Ana -> Luis
+            players[0].id, // Luis -> Ana
+            players[0].id, // Marta -> Ana
+            players[1].id, // Carlos -> Luis
+            players[5].id, // Sofía -> Diego
+            players[4].id  // Diego -> Sofía
+        ]
+        for (index, targetId) in targets.enumerated() {
+            #expect(engine.currentVoter?.id == players[index].id)
+            #expect(targetId != engine.currentVoter?.id)
+            #expect(engine.castVote(targetId: targetId))
+        }
+
+        #expect(engine.phase == .result)
+        let outcome = try #require(engine.roundOutcome)
+        #expect(outcome.wasTie)
+        #expect(outcome.eliminatedTargetId == players[0].id)
+        #expect(outcome.eliminatedPlayerIds == [players[0].id])
+        #expect(outcome.tallies.prefix(2).map(\.targetId) == [players[0].id, players[1].id])
+        #expect(outcome.tallies[0].votes == 2 && outcome.tallies[1].votes == 2)
+        #expect(outcome.tallies.suffix(2).allSatisfy { $0.votes == 0 })
+
+        let eliminatedIsInfiltrator = try #require(engine.assignment(for: players[0].id)?.isImpostor)
+        #expect(outcome.targetWasInfiltrator == eliminatedIsInfiltrator)
+        #expect(outcome.winner == (eliminatedIsInfiltrator ? .innocents : .infiltrators))
+        for player in engine.players {
+            let assignment = try #require(engine.assignment(for: player.id))
+            let shouldScore = eliminatedIsInfiltrator ? !assignment.isImpostor : assignment.isImpostor
+            #expect(player.score == (shouldScore ? GameEngine.pointsForWin : 0))
+        }
+    }
+
+    @Test("Un empate en Parejas elimina a la primera pareja por orden de mesa")
+    func couplesTieVoteEliminatesWholePairByTableOrder() throws {
+        let engine = GameEngine()
+        engine.setMode(.couples)
+        #expect(engine.startRound())
+        advanceToVoting(engine)
+
+        let couples = engine.couples
+        let players = engine.players
+        #expect(couples.count == 3)
+        // Couples 0 and 1 tie at 3 votes each; eliminate couple 0 (table order).
+        let couple0 = couples[0].id
+        let couple1 = couples[1].id
+        let targets: [UUID] = [
+            couple1, // Ana (couple0) -> couple1
+            couple1, // Luis (couple0) -> couple1
+            couple0, // Marta (couple1) -> couple0
+            couple0, // Carlos (couple1) -> couple0
+            couple0, // Sofía (couple2) -> couple0
+            couple1  // Diego (couple2) -> couple1
+        ]
+        for (index, targetId) in targets.enumerated() {
+            #expect(engine.currentVoter?.id == players[index].id)
+            #expect(engine.validVoteTargets(for: engine.currentVoter).contains { $0.id == targetId })
+            #expect(engine.castVote(targetId: targetId))
+        }
+
+        let outcome = try #require(engine.roundOutcome)
+        #expect(outcome.wasTie)
+        #expect(outcome.eliminatedTargetId == couple0)
+        #expect(Set(outcome.eliminatedPlayerIds) == Set([couples[0].playerAId, couples[0].playerBId]))
+        #expect(outcome.eliminatedPlayerIds.count == 2)
+        #expect(outcome.tallies.prefix(2).map(\.targetId) == [couple0, couple1])
+    }
+
+    // MARK: Phase 2B — Multi-round progression
+
+    @Test("Tres rondas con revancha acumulan marcador y rotan parejas sin repetir")
+    func multiRoundRematchesAccumulateScoresAndRotatePairs() throws {
+        let engine = GameEngine()
+        engine.setImpostorCount(1)
+        let deck = engine.selectedDeck
+        let deckPairIds = Set(deck.pairs.map(\.id))
+        var dealtPairIds = Set<UUID>()
+        var expectedScores = Dictionary(uniqueKeysWithValues: engine.players.map { ($0.id, 0) })
+
+        for roundIndex in 0..<3 {
+            if roundIndex == 0 {
+                #expect(engine.startRound())
+            } else {
+                #expect(engine.playAgainSameTable())
+            }
+            #expect(engine.phase == .reveal)
+            #expect(engine.roundNumber == roundIndex + 1)
+            #expect(engine.assignments.count == engine.players.count)
+            #expect(engine.votes.isEmpty)
+            #expect(engine.roundOutcome == nil)
+
+            let pair = try #require(engine.roundWordPair)
+            #expect(deckPairIds.contains(pair.id))
+            #expect(dealtPairIds.insert(pair.id).inserted)
+            #expect(engine.usedPairIds == dealtPairIds)
+
+            for player in engine.players {
+                #expect(player.score == expectedScores[player.id])
+            }
+
+            let infiltrator = try #require(engine.assignments.first(where: { $0.isImpostor }))
+            advanceToVoting(engine)
+            var guardCounter = 0
+            while engine.phase == .voting, guardCounter < 20 {
+                let voter = try #require(engine.currentVoter)
+                let targetId: UUID
+                if voter.id == infiltrator.playerId {
+                    targetId = try #require(engine.validVoteTargets(for: voter).first?.id)
+                } else {
+                    targetId = infiltrator.playerId
+                }
+                #expect(engine.castVote(targetId: targetId))
+                guardCounter += 1
+            }
+
+            let outcome = try #require(engine.roundOutcome)
+            #expect(engine.phase == .result)
+            #expect(outcome.targetWasInfiltrator)
+            #expect(outcome.winner == .innocents)
+            #expect(outcome.scoringPlayerIds.count == engine.players.count - 1)
+            for id in outcome.scoringPlayerIds {
+                expectedScores[id, default: 0] += GameEngine.pointsForWin
+            }
+            for player in engine.players {
+                #expect(player.score == expectedScores[player.id])
+            }
+            let expectedTotal = (roundIndex + 1) * GameEngine.pointsForWin * (engine.players.count - 1)
+            #expect(engine.players.reduce(0) { $0 + $1.score } == expectedTotal)
+        }
+
+        #expect(engine.usedPairIds.count == 3)
+        #expect(engine.hasAccumulatedScores)
+        #expect(engine.roundNumber == 3)
+    }
+
+    // MARK: Phase 2B — ViewModels
+
+    @Test("RevealViewModel gestiona pulsación, revelado único, avance y fin de reparto")
+    func revealViewModelStateTransitions() throws {
+        let engine = GameEngine()
+        engine.isTimerEnabled = false
+        #expect(engine.startRound())
+        let viewModel = RevealViewModel(engine: engine)
+        #expect(viewModel.totalCount == engine.assignments.count)
+        #expect(viewModel.currentIndex == 0)
+        #expect(viewModel.assignment == engine.currentRevealAssignment)
+        #expect(viewModel.currentPlayer?.id == engine.currentRevealAssignment?.playerId)
+        #expect(viewModel.roundPlayers.map(\.id) == engine.assignments.map(\.playerId))
+        #expect(!viewModel.isCouplesMode)
+        #expect(viewModel.partnerName == nil)
+        #expect(!viewModel.isPressing && !viewModel.isRevealed)
+        #expect(viewModel.revealCount == 0)
+        #expect(viewModel.ctaTitle == "Siguiente jugador")
+        #expect(viewModel.ctaIcon == "arrow.right")
+
+        viewModel.setPressing(true)
+        #expect(viewModel.isPressing)
+        viewModel.reveal()
+        viewModel.reveal()
+        #expect(viewModel.isRevealed)
+        #expect(viewModel.revealCount == 1)
+
+        viewModel.setPressing(false)
+        #expect(!viewModel.isPressing)
+        #expect(!viewModel.isRevealed)
+        #expect(viewModel.revealCount == 1)
+
+        for _ in 0..<(engine.assignments.count - 1) {
+            viewModel.setPressing(true)
+            viewModel.reveal()
+            let previousIndex = viewModel.currentIndex
+            viewModel.advance()
+            #expect(viewModel.currentIndex == previousIndex + 1)
+            #expect(!viewModel.isPressing)
+            #expect(!viewModel.isRevealed)
+            #expect(viewModel.currentPlayer?.id == engine.assignments[previousIndex + 1].playerId)
+        }
+
+        #expect(viewModel.isLastPlayer)
+        #expect(viewModel.ctaTitle == "Empezar ronda de voz")
+        #expect(viewModel.ctaIcon == "mic.fill")
+        viewModel.advance()
+        #expect(engine.phase == .speaking)
+    }
+
+    @Test("RevealViewModel expone pareja y compañero en modo Parejas")
+    func revealViewModelCouplesContext() throws {
+        let engine = GameEngine()
+        engine.isTimerEnabled = false
+        engine.setMode(.couples)
+        #expect(engine.startRound())
+        let viewModel = RevealViewModel(engine: engine)
+        let player = try #require(viewModel.currentPlayer)
+        #expect(viewModel.isCouplesMode)
+        #expect(viewModel.currentCoupleId == engine.couple(forPlayer: player.id)?.id)
+        #expect(viewModel.partnerName == engine.currentRevealAssignment?.partnerName)
+        #expect(viewModel.partnerName != nil)
+    }
+
+    @Test("SpeakingViewModel refleja turno, progreso, formato y acciones de avance")
+    func speakingViewModelStateTransitions() throws {
+        let engine = GameEngine()
+        engine.isTimerEnabled = false
+        #expect(engine.startRound())
+        for _ in engine.assignments { #expect(engine.advanceReveal()) }
+        #expect(engine.phase == .speaking)
+
+        let viewModel = SpeakingViewModel(engine: engine)
+        let firstSpeakerId = try #require(engine.assignments.first?.playerId)
+        let expectedNextName = engine.nextSpeaker?.name
+        #expect(viewModel.currentSpeaker?.id == firstSpeakerId)
+        #expect(viewModel.nextSpeakerName == expectedNextName)
+        #expect(viewModel.nextSpeakerName != nil)
+        #expect(viewModel.currentIndex == 0)
+        #expect(!viewModel.isLastSpeaker)
+        #expect(viewModel.roundPlayers.map(\.id) == engine.assignments.map(\.playerId))
+        #expect(!viewModel.isCouplesMode)
+        #expect(viewModel.currentCoupleName == engine.couple(forPlayer: firstSpeakerId)?.name)
+        #expect(!viewModel.showTimer)
+        #expect(!viewModel.isTimeUp)
+        #expect(viewModel.timeRemaining == 45)
+        #expect(viewModel.turnDuration == 45)
+        #expect(viewModel.timerProgress == 1)
+        #expect(viewModel.formattedTime == "00:45")
+        #expect(!viewModel.isSharePlayConnected)
+        #expect(viewModel.participantCount == 1)
+        #expect(viewModel.connectionMode == .local)
+
+        for _ in 0..<(engine.assignments.count - 1) {
+            let previousIndex = viewModel.currentIndex
+            viewModel.advanceTurn()
+            #expect(viewModel.currentIndex == previousIndex + 1)
+        }
+        #expect(viewModel.isLastSpeaker)
+        #expect(viewModel.nextSpeakerName == nil)
+        viewModel.goToVoting()
+        #expect(engine.phase == .voting)
+    }
+
+    @Test("SpeakingViewModel muestra la pareja del hablante en modo Parejas")
+    func speakingViewModelCouplesName() throws {
+        let engine = GameEngine()
+        engine.isTimerEnabled = false
+        engine.setMode(.couples)
+        #expect(engine.startRound())
+        for _ in engine.assignments { #expect(engine.advanceReveal()) }
+        let viewModel = SpeakingViewModel(engine: engine)
+        let speaker = try #require(viewModel.currentSpeaker)
+        #expect(viewModel.isCouplesMode)
+        #expect(viewModel.currentCoupleName == engine.couple(forPlayer: speaker.id)?.name)
+        #expect(viewModel.currentCoupleName != nil)
+    }
+
+    @Test("VotingViewModel cachea candidatos, rechaza selecciones inválidas y confirma votos")
+    func votingViewModelSelectionAndTransitions() throws {
+        let engine = GameEngine()
+        engine.isTimerEnabled = false
+        #expect(engine.startRound())
+        advanceToVoting(engine)
+        let viewModel = VotingViewModel(engine: engine)
+        let player = try #require(viewModel.voter)
+        #expect(viewModel.voterName == player.name)
+        #expect(viewModel.voterNumber == 1)
+        #expect(viewModel.voterCount == engine.players.count)
+        #expect(viewModel.castVoteCount == 0)
+        #expect(!viewModel.isCouplesMode)
+        #expect(!viewModel.hasSelection)
+        #expect(viewModel.selectedTargetId == nil)
+
+        let candidates = viewModel.candidates
+        #expect(candidates.count == engine.players.count - 1)
+        #expect(!candidates.contains { $0.id == player.id })
+        #expect(viewModel.candidates == candidates)
+        #expect(viewModel.candidates.map(\.id) == candidates.map(\.id))
+
+        let selfTarget = VoteTarget(
+            id: player.id,
+            title: player.name,
+            memberIds: [player.id],
+            memberNames: [player.name],
+            isCouple: false
+        )
+        let initialPulse = viewModel.selectionPulse
+        viewModel.select(selfTarget)
+        #expect(viewModel.selectedTargetId == nil)
+        #expect(!viewModel.hasSelection)
+        #expect(viewModel.selectionPulse == initialPulse)
+        #expect(!viewModel.confirmVote())
+        #expect(viewModel.castVoteCount == 0)
+        #expect(viewModel.confirmationPulse == 0)
+
+        let nextVoterId = engine.players[1].id
+        let target = try #require(candidates.first { $0.id == nextVoterId })
+        viewModel.select(target)
+        #expect(viewModel.selectedTargetId == target.id)
+        #expect(viewModel.isSelected(target))
+        #expect(viewModel.hasSelection)
+        #expect(viewModel.selectionPulse == initialPulse + 1)
+        viewModel.select(target)
+        #expect(viewModel.selectionPulse == initialPulse + 2)
+
+        #expect(viewModel.confirmVote())
+        #expect(viewModel.castVoteCount == 1)
+        #expect(viewModel.confirmationPulse == 1)
+        #expect(viewModel.selectedTargetId == nil)
+        #expect(!viewModel.hasSelection)
+        #expect(viewModel.voter?.id == nextVoterId)
+        #expect(viewModel.voterNumber == 2)
+
+        // Cache invalidation: the new voter cannot select themselves (the previous target).
+        let pulseAfterVote = viewModel.selectionPulse
+        viewModel.select(target)
+        #expect(viewModel.selectedTargetId == nil)
+        #expect(!viewModel.hasSelection)
+        #expect(viewModel.selectionPulse == pulseAfterVote)
+        #expect(viewModel.candidates.count == engine.players.count - 1)
+        #expect(viewModel.candidates != candidates)
+        #expect(!viewModel.candidates.contains { $0.id == nextVoterId })
+    }
+
+    @Test("VotingViewModel en Parejas excluye la propia pareja y valida el objetivo")
+    func votingViewModelCouplesCandidates() throws {
+        let engine = GameEngine()
+        engine.isTimerEnabled = false
+        engine.setMode(.couples)
+        #expect(engine.startRound())
+        advanceToVoting(engine)
+        let viewModel = VotingViewModel(engine: engine)
+        let voter = try #require(viewModel.voter)
+        let ownCouple = try #require(engine.couple(forPlayer: voter.id))
+        #expect(viewModel.isCouplesMode)
+        #expect(viewModel.voterCoupleName == ownCouple.name)
+        #expect(viewModel.candidates.count == engine.couples.count - 1)
+        #expect(viewModel.candidates.allSatisfy { $0.isCouple })
+        #expect(!viewModel.candidates.contains { $0.id == ownCouple.id })
+
+        let ownTarget = VoteTarget(
+            id: ownCouple.id,
+            title: ownCouple.name,
+            memberIds: [ownCouple.playerAId, ownCouple.playerBId],
+            memberNames: [],
+            isCouple: true
+        )
+        viewModel.select(ownTarget)
+        #expect(viewModel.selectedTargetId == nil)
+        #expect(!viewModel.hasSelection)
+
+        let validTarget = try #require(viewModel.candidates.first)
+        viewModel.select(validTarget)
+        #expect(viewModel.hasSelection)
+        #expect(viewModel.isSelected(validTarget))
+        #expect(viewModel.confirmVote())
+        #expect(viewModel.castVoteCount == 1)
+        #expect(viewModel.confirmationPulse == 1)
+        #expect(viewModel.selectedTargetId == nil)
+    }
+
+    @Test("ResultViewModel ordena el marcador, resuelve didScore y revela tras la pausa")
+    func resultViewModelScoreboardAndStateTransitions() async throws {
+        let engine = GameEngine()
+        #expect(engine.startRound())
+        let outcome = try voteOutInfiltrator(engine)
+        let viewModel = ResultViewModel(engine: engine)
+
+        #expect(viewModel.outcome == outcome)
+        #expect(viewModel.roundNumber == 1)
+        #expect(!viewModel.isCouplesMode)
+        #expect(viewModel.wasInfiltrator)
+        #expect(!viewModel.infiltratorsWon)
+        #expect(viewModel.pointsAwarded == GameEngine.pointsForWin)
+        #expect(viewModel.headline == "¡Infiltrado descubierto!")
+        #expect(viewModel.stampText == "ERA INFILTRADO")
+        #expect(viewModel.civilianWord == engine.roundWordPair?.civilianWord)
+        #expect(viewModel.impostorWord == engine.roundWordPair?.impostorWord)
+        #expect(viewModel.tallies == outcome.tallies)
+        #expect(viewModel.maxTallyVotes == (outcome.tallies.map(\.votes).max() ?? 1))
+        #expect(!viewModel.wasTie)
+        #expect(viewModel.eliminatedTitle == engine.player(with: outcome.eliminatedTargetId)?.name)
+
+        let scoringIDs = Set(outcome.scoringPlayerIds)
+        let expectedOrder = engine.players.sorted { lhs, rhs in
+            if lhs.score == rhs.score {
+                return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
+            }
+            return lhs.score > rhs.score
+        }
+        let scoreboard = viewModel.scoreboard
+        #expect(scoreboard == expectedOrder)
+        #expect(viewModel.scoreboard == scoreboard)
+        for player in scoreboard {
+            #expect(viewModel.didScore(player) == scoringIDs.contains(player.id))
+        }
+        #expect(scoreboard.first?.score == GameEngine.pointsForWin)
+        #expect(scoreboard.last?.score == 0)
+        let nonScorer = try #require(engine.players.first { !scoringIDs.contains($0.id) })
+        #expect(!viewModel.didScore(nonScorer))
+
+        #expect(!viewModel.isRevealed)
+        await viewModel.revealAfterBeat()
+        #expect(viewModel.isRevealed)
+        await viewModel.revealAfterBeat()
+        #expect(viewModel.isRevealed)
+
+        let scoresBeforeRematch = engine.players.map(\.score)
+        viewModel.playAgainSameTable()
+        #expect(engine.phase == .reveal)
+        #expect(engine.roundNumber == 2)
+        #expect(engine.players.map(\.score) == scoresBeforeRematch)
+
+        viewModel.returnToLobby()
+        #expect(engine.phase == .lobby)
+        #expect(viewModel.hasAccumulatedScores)
+        viewModel.resetScores()
+        #expect(!viewModel.hasAccumulatedScores)
+        #expect(engine.players.allSatisfy { $0.score == 0 })
+        let alphabetical = engine.players.sorted {
+            $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+        }
+        #expect(viewModel.scoreboard == alphabetical)
+    }
+
+    @Test("ResultViewModel en Parejas presenta a la pareja eliminada y su titular")
+    func resultViewModelCouplesPresentation() throws {
+        let engine = GameEngine()
+        engine.isTimerEnabled = false
+        engine.setMode(.couples)
+        #expect(engine.startRound())
+        let infiltrator = try #require(engine.assignments.first(where: { $0.isImpostor }))
+        let infiltratedCouple = try #require(engine.couple(forPlayer: infiltrator.playerId))
+        advanceToVoting(engine)
+
+        var guardCounter = 0
+        while engine.phase == .voting, guardCounter < 20 {
+            let voter = try #require(engine.currentVoter)
+            let targetId: UUID
+            if engine.couple(forPlayer: voter.id)?.id == infiltratedCouple.id {
+                targetId = try #require(engine.validVoteTargets(for: voter).first?.id)
+            } else {
+                targetId = infiltratedCouple.id
+            }
+            #expect(engine.castVote(targetId: targetId))
+            guardCounter += 1
+        }
+
+        let viewModel = ResultViewModel(engine: engine)
+        #expect(viewModel.isCouplesMode)
+        #expect(viewModel.wasInfiltrator)
+        #expect(viewModel.headline == "¡Pareja infiltrada descubierta!")
+        #expect(viewModel.stampText == "ERA PAREJA INFILTRADA")
+        #expect(viewModel.eliminatedCaption == "PAREJA ELIMINADA")
+        #expect(viewModel.eliminatedNames.count == 2)
+        #expect(viewModel.eliminatedTitle == infiltratedCouple.name)
+        let firstPlayer = try #require(engine.players.first)
+        #expect(viewModel.coupleName(for: firstPlayer) == engine.couple(forPlayer: firstPlayer.id)?.name)
+    }
+
+    // MARK: Phase 2B — SharePlay round snapshot sync
+
+    @Test("SharePlayMessage.syncRound codifica y decodifica una instantánea completa")
+    func sharePlayMessageSyncRoundRoundTrip() throws {
+        let host = GameEngine()
+        host.isTimerEnabled = false
+        #expect(host.startRound())
+        let pair = try #require(host.roundWordPair)
+        let snapshot = makeSnapshot(
+            mode: host.mode,
+            players: host.players,
+            couples: host.couples,
+            selectedDeckId: host.selectedDeckID,
+            impostorCount: host.impostorCount,
+            impostorClueMode: host.impostorClueMode,
+            phase: host.phase,
+            assignments: host.assignments,
+            currentRevealIndex: host.currentRevealIndex,
+            currentSpeakerIndex: host.currentSpeakerIndex,
+            votes: host.votes,
+            currentVoterIndex: host.currentVoterIndex,
+            roundOutcome: host.roundOutcome,
+            roundNumber: host.roundNumber,
+            roundWordPair: pair,
+            usedPairIds: host.usedPairIds,
+            turnDurationSeconds: host.turnDurationSeconds,
+            isTimerEnabled: host.isTimerEnabled,
+            turnTimeRemaining: host.turnTimeRemaining,
+            revision: 7
+        )
+        let message = SharePlayMessage.syncRound(snapshot)
+        let encoded = try JSONEncoder().encode(message)
+        let decoded = try JSONDecoder().decode(SharePlayMessage.self, from: encoded)
+        #expect(decoded == message)
+        guard case .syncRound(let decodedSnapshot) = decoded else {
+            Issue.record("Se esperaba un mensaje .syncRound tras decodificar.")
+            return
+        }
+        #expect(decodedSnapshot == snapshot)
+        #expect(decodedSnapshot.phase == .reveal)
+        #expect(decodedSnapshot.roundWordPair == pair)
+        #expect(decodedSnapshot.usedPairIds == host.usedPairIds)
+        #expect(decodedSnapshot.revision == 7)
+    }
+
+    @Test("El anfitrión difunde .syncRound tras mutar e ignora instantáneas entrantes")
+    func hostBroadcastsRoundSnapshotAndIgnoresIncomingSync() async throws {
+        let service = SharePlayService()
+        let engine = GameEngine(sharePlay: service)
+        engine.isTimerEnabled = false
+        service.simulateConnection(isHost: true, participantCount: 2)
+        let recorder = SnapshotRecorder()
+        service.broadcastHandler = { message in
+            recorder.messages.append(message)
+        }
+
+        #expect(engine.startRound())
+        await waitUntil { !recorder.messages.isEmpty }
+        let firstMessage = try #require(recorder.messages.first)
+        guard case .syncRound(let snapshot) = firstMessage else {
+            Issue.record("Se esperaba .syncRound tras iniciar la ronda.")
+            return
+        }
+        #expect(snapshot.phase == .reveal)
+        #expect(snapshot.roundNumber == 1)
+        #expect(snapshot.usedPairIds == engine.usedPairIds)
+        #expect(snapshot.roundWordPair == engine.roundWordPair)
+        #expect(snapshot.revision == 1)
+
+        engine.returnToLobby()
+        #expect(engine.phase == .lobby)
+        await waitUntil { recorder.messages.count >= 2 }
+        #expect(recorder.messages.count == 2)
+        guard case .syncRound(let lobbySnapshot) = recorder.messages[1] else {
+            Issue.record("Se esperaba .syncRound al volver al lobby.")
+            return
+        }
+        #expect(lobbySnapshot.phase == .lobby)
+        #expect(lobbySnapshot.revision == 2)
+
+        service.onMessage?(.syncRound(snapshot), UUID())
+        #expect(engine.phase == .lobby)
+        #expect(engine.roundNumber == lobbySnapshot.roundNumber)
+    }
+
+    @Test("El cliente aplica GameSnapshot, resuelve mazo pendiente y reinicia el temporizador")
+    func clientAppliesRoundSnapshotAndResolvesPendingDeck() async throws {
+        let service = SharePlayService()
+        let client = GameEngine(sharePlay: service)
+        let deck = try makeSampleCustomDeck()
+        let players = client.players
+        let eliminatedPlayer = try #require(players.last)
+        let pair = WordPair(civilianWord: "Avión", impostorWord: "Tren", hint: "Viaje")
+        let assignments = players.enumerated().map { index, player in
+            RoleAssignment(
+                playerId: player.id,
+                isImpostor: index == players.count - 1,
+                word: index == players.count - 1 ? pair.impostorWord : pair.civilianWord,
+                partnerName: nil
+            )
+        }
+        let scoredPlayers = players.enumerated().map { index, player in
+            var updated = player
+            if index < players.count - 1 {
+                updated.score = GameEngine.pointsForWin
+            }
+            return updated
+        }
+        let scoringIds = scoredPlayers.dropLast().map(\.id)
+        let outcome = RoundOutcome(
+            eliminatedTargetId: eliminatedPlayer.id,
+            eliminatedPlayerIds: [eliminatedPlayer.id],
+            targetWasInfiltrator: true,
+            winner: .innocents,
+            pointsAwarded: GameEngine.pointsForWin,
+            scoringPlayerIds: scoringIds,
+            tallies: [
+                VoteTally(targetId: eliminatedPlayer.id, targetName: eliminatedPlayer.name, votes: 5)
+            ],
+            wasTie: false
+        )
+        let resultSnapshot = makeSnapshot(
+            mode: .classic,
+            players: scoredPlayers,
+            couples: client.couples,
+            selectedDeckId: deck.id,
+            impostorClueMode: .blind,
+            phase: .result,
+            assignments: assignments,
+            currentRevealIndex: 3,
+            currentSpeakerIndex: 2,
+            votes: [Vote(voterId: players[0].id, targetId: eliminatedPlayer.id)],
+            currentVoterIndex: 4,
+            roundOutcome: outcome,
+            roundNumber: 3,
+            roundWordPair: pair,
+            usedPairIds: [pair.id],
+            turnDurationSeconds: 30,
+            isTimerEnabled: true,
+            turnTimeRemaining: 99,
+            revision: 9
+        )
+
+        // Disconnected clients ignore snapshots entirely.
+        client.apply(resultSnapshot)
+        #expect(client.phase == .lobby)
+        #expect(client.roundNumber == 0)
+
+        service.simulateConnection(isHost: false, participantCount: 2)
+        service.onMessage?(.syncRound(resultSnapshot), UUID())
+        #expect(client.phase == .result)
+        #expect(client.players == scoredPlayers)
+        #expect(client.assignments == assignments)
+        #expect(client.roundOutcome == outcome)
+        #expect(client.impostorClueMode == .blind)
+        #expect(client.roundNumber == 3)
+        #expect(client.roundWordPair == pair)
+        #expect(client.usedPairIds == [pair.id])
+        #expect(client.votes == resultSnapshot.votes)
+        #expect(client.currentVoterIndex == 4)
+        #expect(client.currentRevealIndex == 3)
+        #expect(client.currentSpeakerIndex == 2)
+        #expect(client.turnDurationSeconds == 30)
+        #expect(client.turnTimeRemaining == 30)
+        #expect(client.selectedDeckID != deck.id)
+        #expect(!client.decks.contains(deck))
+
+        service.onMessage?(.syncDeck(deck), UUID())
+        #expect(client.selectedDeckID == deck.id)
+        #expect(client.decks.contains(deck))
+
+        // A speaking snapshot restarts the host-driven timer on the client.
+        let speakingSnapshot = makeSnapshot(
+            mode: .classic,
+            players: scoredPlayers,
+            couples: client.couples,
+            selectedDeckId: deck.id,
+            phase: .speaking,
+            assignments: assignments,
+            currentRevealIndex: 0,
+            currentSpeakerIndex: 0,
+            roundNumber: 4,
+            roundWordPair: pair,
+            turnDurationSeconds: 1,
+            isTimerEnabled: true,
+            turnTimeRemaining: 1,
+            revision: 10
+        )
+        client.apply(speakingSnapshot)
+        #expect(client.phase == .speaking)
+        #expect(client.turnTimeRemaining == 1)
+        await waitUntil { client.turnTimeRemaining == 0 }
+        #expect(client.turnTimeRemaining == 0)
+        #expect(client.phase == .speaking)
+    }
+
+    // MARK: Phase 2B — CloudKit pagination & off-main persistence
+
+    @Test("CloudKitDeckService pagina hasta 500 mazos comunitarios y corta en el tope de páginas")
+    func cloudKitCommunityDecksScalesToFiveHundredDecks() async throws {
+        var requestedPages: [Int] = []
+        let service = CloudKitDeckService(fetchPageHandler: { pageIndex in
+            requestedPages.append(pageIndex)
+            let decks = (0..<CloudKitDeckService.communityPageSize).map { offset in
+                let number = pageIndex * CloudKitDeckService.communityPageSize + offset
+                return WordDeck(
+                    id: String(format: "community.%03d", number),
+                    title: String(format: "Mazo %03d", number),
+                    subtitle: "",
+                    iconName: "square.grid.2x2.fill",
+                    pairs: [WordPair(civilianWord: "Uno", impostorWord: "Dos", hint: "Número")]
+                )
+            }
+            return CloudKitDeckService.CommunityDeckPage(decks: decks, hasMore: true)
+        })
+
+        let decks = await service.fetchCommunityDecks()
+        #expect(CloudKitDeckService.communityPageSize == 50)
+        #expect(CloudKitDeckService.maxCommunityPages == 10)
+        #expect(requestedPages == Array(0..<10))
+        #expect(decks.count == 500)
+        #expect(Set(decks.map(\.id)).count == 500)
+        #expect(service.state == .loaded(500))
+        #expect(decks.first?.id == "community.000")
+        #expect(decks.last?.id == "community.499")
+    }
+
+    @Test("CustomDeckStore coalesce mutaciones, vacía la cola al hacer flush y tolera JSON corrupto")
+    func customDeckStoreFlushHandlesRapidMutationsAndCorruption() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("infiltrado-tests-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let fileURL = directory.appendingPathComponent("custom-decks.json")
+
+        let store = CustomDeckStore(fileURL: fileURL)
+        let base = try makeSampleCustomDeck()
+        let decks = (0..<8).map { index in
+            WordDeck(
+                id: "custom.\(index)",
+                title: "Mazo \(index)",
+                subtitle: "",
+                iconName: "square.and.pencil",
+                pairs: base.pairs
+            )
+        }
+        for deck in decks {
+            #expect(store.add(deck))
+        }
+        let updated = WordDeck(
+            id: decks[0].id,
+            title: "Mazo 0 actualizado",
+            subtitle: "",
+            iconName: "square.and.pencil",
+            pairs: base.pairs
+        )
+        #expect(store.add(updated))
+        #expect(store.remove(id: decks[7].id))
+        let invalid = WordDeck(id: "custom.invalid", title: "", subtitle: "", iconName: "", pairs: base.pairs)
+        #expect(!store.add(invalid))
+        #expect(!store.remove(id: "custom.unknown"))
+
+        await store.flushPendingWrites()
+        await store.flushPendingWrites()
+        let expected = [updated] + Array(decks[1..<7])
+        #expect(store.decks == expected)
+        let reloaded = CustomDeckStore(fileURL: fileURL)
+        #expect(reloaded.decks == expected)
+
+        try Data("{ not json".utf8).write(to: fileURL)
+        let corrupted = CustomDeckStore(fileURL: fileURL)
+        #expect(corrupted.decks.isEmpty)
+    }
+
     // MARK: Helpers
 
     private func makeSampleCustomDeck() throws -> WordDeck {
@@ -926,4 +1716,94 @@ struct InfiltradoTests {
         }
         #expect(engine.phase == .voting)
     }
+
+    private func advanceToSpeaking(_ engine: GameEngine) {
+        #expect(engine.startRound())
+        #expect(engine.phase == .reveal)
+        for _ in engine.assignments {
+            #expect(engine.advanceReveal())
+        }
+        #expect(engine.phase == .speaking)
+    }
+
+    @discardableResult
+    private func voteOutInfiltrator(_ engine: GameEngine) throws -> RoundOutcome {
+        let infiltrator = try #require(engine.assignments.first(where: { $0.isImpostor }))
+        advanceToVoting(engine)
+        var guardCounter = 0
+        while engine.phase == .voting, guardCounter < 20 {
+            let voter = try #require(engine.currentVoter)
+            let targetId: UUID
+            if voter.id == infiltrator.playerId {
+                targetId = try #require(engine.validVoteTargets(for: voter).first?.id)
+            } else {
+                targetId = infiltrator.playerId
+            }
+            #expect(engine.castVote(targetId: targetId))
+            guardCounter += 1
+        }
+        #expect(engine.phase == .result)
+        return try #require(engine.roundOutcome)
+    }
+
+    private func waitUntil(
+        timeout: TimeInterval = 3,
+        condition: @MainActor () -> Bool
+    ) async {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !condition(), Date() < deadline {
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+    }
+
+    private func makeSnapshot(
+        mode: GameMode = .classic,
+        players: [Player],
+        couples: [CouplePair],
+        selectedDeckId: String,
+        impostorCount: Int = 1,
+        impostorClueMode: ImpostorClueMode = .similarWord,
+        phase: GamePhase,
+        assignments: [RoleAssignment],
+        currentRevealIndex: Int = 0,
+        currentSpeakerIndex: Int = 0,
+        votes: [Vote] = [],
+        currentVoterIndex: Int = 0,
+        roundOutcome: RoundOutcome? = nil,
+        roundNumber: Int = 1,
+        roundWordPair: WordPair? = nil,
+        usedPairIds: Set<UUID> = [],
+        turnDurationSeconds: Int = 45,
+        isTimerEnabled: Bool = false,
+        turnTimeRemaining: Int = 45,
+        revision: Int = 1
+    ) -> GameSnapshot {
+        GameSnapshot(
+            mode: mode,
+            players: players,
+            couples: couples,
+            selectedDeckId: selectedDeckId,
+            impostorCount: impostorCount,
+            impostorClueMode: impostorClueMode,
+            phase: phase,
+            assignments: assignments,
+            currentRevealIndex: currentRevealIndex,
+            currentSpeakerIndex: currentSpeakerIndex,
+            votes: votes,
+            currentVoterIndex: currentVoterIndex,
+            roundOutcome: roundOutcome,
+            roundNumber: roundNumber,
+            roundWordPair: roundWordPair,
+            usedPairIds: usedPairIds,
+            turnDurationSeconds: turnDurationSeconds,
+            isTimerEnabled: isTimerEnabled,
+            turnTimeRemaining: turnTimeRemaining,
+            revision: revision
+        )
+    }
+}
+
+@MainActor
+private final class SnapshotRecorder {
+    var messages: [SharePlayMessage] = []
 }

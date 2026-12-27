@@ -101,10 +101,16 @@ final class SharePlayService {
     @ObservationIgnored var onMessage: ((SharePlayMessage, UUID) -> Void)?
     @ObservationIgnored var onSessionReady: (() -> Void)?
     /// Optional seam used by tests to observe outgoing messages without a live GroupSession.
-    @ObservationIgnored var broadcastHandler: ((SharePlayMessage) async -> Void)?
+    @ObservationIgnored var broadcastHandler: (@MainActor (SharePlayMessage) async -> Void)?
 
     var isConnected: Bool { status.isConnected }
     var participantCount: Int { status.participantCount }
+
+    /// Test seam: puts the transport into a connected state without a live FaceTime session.
+    func simulateConnection(isHost: Bool, participantCount: Int = 2) {
+        status = .connected(participantCount: max(participantCount, 1))
+        self.isHost = isHost
+    }
 
     // MARK: Activation
 

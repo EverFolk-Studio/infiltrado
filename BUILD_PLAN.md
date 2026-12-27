@@ -3,6 +3,7 @@
 ## Estado Actual
 MVP + 5 mejoras: hoja de Reglas y Privacidad (`?` en el lobby), modo Impostor a ciegas, editor de mazos propios con persistencia JSON local + espejo opcional en CloudKit privado, revancha en la misma mesa sin repetir pareja (`usedPairIds`) con reinicio de marcador, y sincronización automática de mazos propios por SharePlay (`SharePlayMessage.syncDeck` + `GameEngine.receiveSyncedDeck`).
 Verificado con `xcodegen generate`, `xcodebuild test` en `iPhone 18 Pro` (21 tests de Swift Testing en verde) y build Release genérico iOS sin firma (`BUILD SUCCEEDED`). Sitio legal/landing completo en `docs/` (`index.html`, `privacy.html`, `terms.html`, `refunds.html`, `support.html`, `cookies.js`, `robots.txt`, `sitemap.xml`) para `https://everfolkstudio.es/infiltrado/` con contacto `contact@everfolkstudio.es`, DMCA `copyright@everfolkstudio.es`, formulario mailto con consentimiento, preferencias de cookies granulares y enlaces nativos en la app. Secretos protegidos con `.gitignore` + `.env.example`.
+Se añadió `## 6. Criterios de Rendimiento, Testing y Escalabilidad` en SPEC.md y `BUILD_PLAN.md`.
 Pendiente fuera del MVP: estadísticas en CloudKit privado; pruebas en dos dispositivos físicos con FaceTime.
 
 ## Mapa de Archivos Clave
@@ -53,4 +54,6 @@ Pendiente fuera del MVP: estadísticas en CloudKit privado; pruebas en dos dispo
 - [x] Cumplimiento web: formulario con consentimiento, preferencias de cookies granulares (`docs/cookies.js`), política de devoluciones (`docs/refunds.html`), enlaces en footers y `sitemap.xml`.
 - [x] Protección de secretos: `.gitignore` para `.env*` y plantilla `.env.example`; verificado que `docs/` y `Sources/` no contienen claves ni tokens.
 - [ ] Prueba manual en dos dispositivos con FaceTime + SharePlay real (incluida recepción de mazo propio en sala).
+- [x] Corregido error `#expect(allSatisfy(\.` en Tests/InfiltradoTests.swift (cierre closure syntax).
+- [x] Añadida sección `## 6. Criterios de Rendimiento, Testing y Escalabilidad` en SPEC.md y BUILD_PLAN.md.
 - [ ] (Post-MVP) Estadísticas en CloudKit privado.
