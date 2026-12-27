@@ -2,6 +2,7 @@ import SwiftUI
 
 struct LobbyView: View {
     let engine: GameEngine
+    @Environment(\.openURL) private var openURL
     @State private var viewModel: LobbyViewModel
     @State private var showRulesSheet = false
     @State private var showDeckEditor = false
@@ -230,16 +231,27 @@ struct LobbyView: View {
 
     private var deckSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(eyebrow: "Mazo de palabras", title: "Elige el terreno", trailing: "\(engine.decks.count) mazos")
+            SectionHeader(eyebrow: "Mazo de palabras", title: "Elige el terreno", trailing: "\(viewModel.visibleDecks.count) mazos")
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
-                    ForEach(engine.decks) { deck in
+                    ForEach(viewModel.visibleDecks) { deck in
+                        let isCommunity = LobbyViewModel.isCommunityDeck(deck)
                         DeckCard(
                             deck: deck,
                             isSelected: deck.id == engine.selectedDeckID,
                             onTap: { viewModel.selectDeck(deck.id) },
-                            onDelete: deck.isCustom ? { deckPendingDeletion = deck } : nil
+                            onDelete: deck.isCustom ? { deckPendingDeletion = deck } : nil,
+                            onHide: isCommunity ? {
+                                withAnimation(.snappy(duration: 0.25)) {
+                                    viewModel.hideCommunityDeck(deck.id)
+                                }
+                            } : nil,
+                            onReport: isCommunity ? {
+                                if let url = viewModel.reportURL(for: deck) {
+                                    openURL(url)
+                                }
+                            } : nil
                         )
                     }
 
@@ -908,6 +920,12 @@ private struct DeckCard: View {
     let isSelected: Bool
     let onTap: () -> Void
     var onDelete: (() -> Void)?
+    var onHide: (() -> Void)?
+    var onReport: (() -> Void)?
+
+    private var isCommunity: Bool {
+        !deck.isBuiltIn && !deck.isCustom
+    }
 
     private var accentText: Color {
         if deck.isCustom { return TabletopTheme.goldText }
@@ -962,7 +980,7 @@ private struct DeckCard: View {
                             .foregroundStyle(deck.isCustom ? accentText : TabletopTheme.inkFaint)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
-                        if onDelete != nil {
+                        if onDelete != nil || (isCommunity && (onHide != nil || onReport != nil)) {
                             Color.clear.frame(width: 34, height: 34)
                         }
                     }
@@ -993,6 +1011,40 @@ private struct DeckCard: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Eliminar mazo \(deck.title)")
+            } else if isCommunity, onHide != nil || onReport != nil {
+                Menu {
+                    if let onHide {
+                        Button(role: .destructive, action: onHide) {
+                            Label("Ocultar mazo", systemImage: "eye.slash")
+                        }
+                    }
+                    if let onReport {
+                        Button(action: onReport) {
+                            Label("Reportar mazo", systemImage: "flag")
+                        }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.tabletopLabel(13, weight: .bold))
+                        .foregroundStyle(TabletopTheme.inkSoft)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Ocultar o reportar mazo \(deck.title)")
+            }
+        }
+        .contextMenu {
+            if isCommunity, onHide != nil || onReport != nil {
+                if let onHide {
+                    Button(role: .destructive, action: onHide) {
+                        Label("Ocultar mazo", systemImage: "eye.slash")
+                    }
+                }
+                if let onReport {
+                    Button(action: onReport) {
+                        Label("Reportar mazo", systemImage: "flag")
+                    }
+                }
             }
         }
     }

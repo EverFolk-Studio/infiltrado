@@ -14,19 +14,31 @@ final class LobbyViewModel {
     var newPartnerB = ""
     private(set) var validationMessage: String?
 
+    static let hiddenCommunityDeckIdsKey = "hiddenCommunityDeckIds"
+    static let reportEmailAddress = "contact@everfolkstudio.es"
+
+    private(set) var hiddenCommunityDeckIDs: Set<String>
+
     @ObservationIgnored private var didLoadCommunityDecks = false
+    @ObservationIgnored private let userDefaults: UserDefaults
     /// Last fire-and-forget CloudKit mirror; exposed so tests can await the silent sync.
     @ObservationIgnored private(set) var pendingCloudSync: Task<Void, Never>?
+    /// Last fire-and-forget CloudKit deletion; exposed so tests can await it.
+    @ObservationIgnored private(set) var pendingCloudDelete: Task<Void, Never>?
 
     init(
         engine: GameEngine,
         cloudKit: CloudKitDeckService? = nil,
-        customDeckStore: CustomDeckStore? = nil
+        customDeckStore: CustomDeckStore? = nil,
+        userDefaults: UserDefaults = .standard
     ) {
         self.engine = engine
         self.cloudKit = cloudKit ?? CloudKitDeckService()
         let store = customDeckStore ?? CustomDeckStore()
         self.customDeckStore = store
+        self.userDefaults = userDefaults
+        let storedHidden = userDefaults.stringArray(forKey: Self.hiddenCommunityDeckIdsKey) ?? []
+        self.hiddenCommunityDeckIDs = Set(storedHidden)
         self.selectedMode = engine.mode
         engine.mergeCommunityDecks(store.decks)
     }
@@ -67,6 +79,32 @@ final class LobbyViewModel {
 
     var hasAccumulatedScores: Bool {
         engine.hasAccumulatedScores
+    }
+
+    /// Decks shown in the lobby: built-in, custom and community decks minus hidden community ones.
+    var visibleDecks: [WordDeck] {
+        engine.decks.filter { deck in
+            if Self.isCommunityDeck(deck) {
+                return !hiddenCommunityDeckIDs.contains(deck.id)
+            }
+            return true
+        }
+    }
+
+    static func isCommunityDeck(_ deck: WordDeck) -> Bool {
+        !deck.isBuiltIn && !deck.isCustom
+    }
+
+    func reportURL(for deck: WordDeck) -> URL? {
+        guard Self.isCommunityDeck(deck) else { return nil }
+        var components = URLComponents()
+        components.scheme = "mailto"
+        components.path = Self.reportEmailAddress
+        components.queryItems = [
+            URLQueryItem(name: "subject", value: "Reportar mazo comunitario: \(deck.title)"),
+            URLQueryItem(name: "body", value: "Mazo: \(deck.title)\nID: \(deck.id)\nMotivo: ")
+        ]
+        return components.url
     }
 
     // MARK: Lobby actions
@@ -139,6 +177,22 @@ final class LobbyViewModel {
     func deleteCustomDeck(_ id: String) {
         guard canEditTable, engine.removeCustomDeck(id: id) else { return }
         _ = customDeckStore.remove(id: id)
+        validationMessage = nil
+        let service = cloudKit
+        pendingCloudDelete = Task { _ = await service.deleteCustomDeck(id: id) }
+    }
+
+    /// Hides a community deck locally (persisted across launches) without deleting it remotely.
+    func hideCommunityDeck(_ id: String) {
+        guard let deck = engine.decks.first(where: { $0.id == id }),
+              Self.isCommunityDeck(deck)
+        else { return }
+        hiddenCommunityDeckIDs.insert(id)
+        userDefaults.set(hiddenCommunityDeckIDs.sorted(), forKey: Self.hiddenCommunityDeckIdsKey)
+        if engine.selectedDeckID == id,
+           let fallback = visibleDecks.first(where: \.isBuiltIn) ?? visibleDecks.first {
+            engine.selectDeck(id: fallback.id)
+        }
         validationMessage = nil
     }
 

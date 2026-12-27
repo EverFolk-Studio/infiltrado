@@ -27,13 +27,17 @@ final class CloudKitDeckService {
     @ObservationIgnored private var container: CKContainer?
     /// Test seam: lets unit tests exercise the save path without a real iCloud account.
     @ObservationIgnored private let saveHandler: (@MainActor (WordDeck) async -> Bool)?
+    /// Test seam: lets unit tests exercise the delete path without a real iCloud account.
+    @ObservationIgnored private let deleteHandler: (@MainActor (String) async -> Bool)?
 
     init(
         containerIdentifier: String? = nil,
-        saveHandler: (@MainActor (WordDeck) async -> Bool)? = nil
+        saveHandler: (@MainActor (WordDeck) async -> Bool)? = nil,
+        deleteHandler: (@MainActor (String) async -> Bool)? = nil
     ) {
         self.containerIdentifier = containerIdentifier
         self.saveHandler = saveHandler
+        self.deleteHandler = deleteHandler
     }
 
     @discardableResult
@@ -92,6 +96,26 @@ final class CloudKitDeckService {
             let record = CKRecord(recordType: Self.customRecordType, recordID: recordID)
             record[Self.payloadField] = payload
             _ = try await container.privateCloudDatabase.save(record)
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    /// Best-effort removal of a custom deck from the user's private iCloud database.
+    /// Returns `false` silently when iCloud is unavailable; local persistence is the source of truth.
+    @discardableResult
+    func deleteCustomDeck(id: String) async -> Bool {
+        guard !id.isEmpty else { return false }
+        if let deleteHandler {
+            return await deleteHandler(id)
+        }
+        do {
+            let container = resolvedContainer()
+            guard try await container.accountStatus() == .available else {
+                return false
+            }
+            _ = try await container.privateCloudDatabase.deleteRecord(withID: CKRecord.ID(recordName: id))
             return true
         } catch {
             return false

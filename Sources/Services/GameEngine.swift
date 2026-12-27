@@ -286,7 +286,7 @@ final class GameEngine {
     /// Keeps `decks` free of duplicates so every player in the room gets the same custom deck.
     @discardableResult
     func receiveSyncedDeck(_ deck: WordDeck) -> Bool {
-        guard !deck.id.isEmpty, !deck.title.isEmpty, !deck.pairs.isEmpty else { return false }
+        guard Self.isValidSyncedDeck(deck) else { return false }
         if let index = decks.firstIndex(where: { $0.id == deck.id }) {
             decks[index] = deck
         } else {
@@ -300,6 +300,19 @@ final class GameEngine {
         }
         validationMessage = nil
         return true
+    }
+
+    /// SharePlay payload bounds: rejects empty/oversized decks from remote participants.
+    static func isValidSyncedDeck(_ deck: WordDeck) -> Bool {
+        guard !deck.id.isEmpty else { return false }
+        let titleLength = deck.title.trimmingCharacters(in: .whitespacesAndNewlines).count
+        guard (1...80).contains(titleLength) else { return false }
+        guard (1...200).contains(deck.pairs.count) else { return false }
+        return deck.pairs.allSatisfy { pair in
+            pair.civilianWord.count <= 60
+                && pair.impostorWord.count <= 60
+                && pair.hint.count <= 120
+        }
     }
 
     /// Removes a user-created deck. Built-in and community decks cannot be deleted.

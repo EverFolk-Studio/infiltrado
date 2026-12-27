@@ -652,6 +652,161 @@ struct InfiltradoTests {
         #expect(synced == [deck])
     }
 
+    // MARK: Phase 2 hardening
+
+    @Test("deleteCustomDeck en el lobby borra también el mazo en CloudKit privado")
+    func lobbyViewModelDeleteCustomDeckDeletesFromCloudKit() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("infiltrado-lobby-delete-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let fileURL = directory.appendingPathComponent("custom-decks.json")
+
+        let store = CustomDeckStore(fileURL: fileURL)
+        var deletedIDs: [String] = []
+        let cloudKit = CloudKitDeckService(
+            saveHandler: { _ in true },
+            deleteHandler: { id in
+                deletedIDs.append(id)
+                return true
+            }
+        )
+        let engine = GameEngine()
+        let viewModel = LobbyViewModel(engine: engine, cloudKit: cloudKit, customDeckStore: store)
+
+        let deck = try makeSampleCustomDeck()
+        #expect(viewModel.addCustomDeck(deck))
+        await viewModel.pendingCloudSync?.value
+
+        viewModel.deleteCustomDeck(deck.id)
+        await viewModel.pendingCloudDelete?.value
+
+        #expect(deletedIDs == [deck.id])
+        #expect(!engine.decks.contains(deck))
+        #expect(store.decks.isEmpty)
+    }
+
+    @Test("Un mazo de CloudKit privado se borra y devuelve false en silencio si falla")
+    func cloudKitCustomDeckDeleteAndFallback() async throws {
+        var receivedIDs: [String] = []
+        let available = CloudKitDeckService(deleteHandler: { id in
+            receivedIDs.append(id)
+            return true
+        })
+        #expect(await available.deleteCustomDeck(id: "custom.123"))
+        #expect(receivedIDs == ["custom.123"])
+
+        let unavailable = CloudKitDeckService(deleteHandler: { _ in false })
+        #expect(await unavailable.deleteCustomDeck(id: "custom.456") == false)
+        #expect(await unavailable.deleteCustomDeck(id: "") == false)
+    }
+
+    @Test("receiveSyncedDeck rechaza títulos mayores de 80 o más de 200 parejas")
+    func receiveSyncedDeckRejectsOversizedDecks() throws {
+        let engine = GameEngine()
+        let initialCount = engine.decks.count
+        let basePair = WordPair(civilianWord: "Café", impostorWord: "Té", hint: "Bebida")
+
+        let longTitle = WordDeck(
+            id: "community.long-title",
+            title: String(repeating: "a", count: 81),
+            subtitle: "",
+            iconName: "square.and.pencil",
+            pairs: [basePair]
+        )
+        #expect(!engine.receiveSyncedDeck(longTitle))
+
+        let blankTitle = WordDeck(
+            id: "community.blank-title",
+            title: "   ",
+            subtitle: "",
+            iconName: "square.and.pencil",
+            pairs: [basePair]
+        )
+        #expect(!engine.receiveSyncedDeck(blankTitle))
+
+        let tooManyPairs = WordDeck(
+            id: "community.too-many-pairs",
+            title: "Mazo enorme",
+            subtitle: "",
+            iconName: "square.and.pencil",
+            pairs: Array(repeating: basePair, count: 201)
+        )
+        #expect(!engine.receiveSyncedDeck(tooManyPairs))
+
+        let longWord = WordDeck(
+            id: "community.long-word",
+            title: "Palabra larga",
+            subtitle: "",
+            iconName: "square.and.pencil",
+            pairs: [WordPair(civilianWord: String(repeating: "x", count: 61), impostorWord: "Té", hint: "Pista")]
+        )
+        #expect(!engine.receiveSyncedDeck(longWord))
+
+        let longHint = WordDeck(
+            id: "community.long-hint",
+            title: "Pista larga",
+            subtitle: "",
+            iconName: "square.and.pencil",
+            pairs: [WordPair(civilianWord: "Café", impostorWord: "Té", hint: String(repeating: "h", count: 121))]
+        )
+        #expect(!engine.receiveSyncedDeck(longHint))
+
+        #expect(engine.decks.count == initialCount)
+
+        let valid = WordDeck(
+            id: "community.valid",
+            title: "Mazo válido de la comunidad",
+            subtitle: "",
+            iconName: "square.and.pencil",
+            pairs: Array(repeating: basePair, count: 200)
+        )
+        #expect(engine.receiveSyncedDeck(valid))
+        #expect(engine.decks.count == initialCount + 1)
+    }
+
+    @Test("hideCommunityDeck oculta el mazo comunitario de visibleDecks y persiste la ocultación")
+    func hideCommunityDeckFiltersVisibleDecks() throws {
+        let suiteName = "infiltrado-tests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let engine = GameEngine()
+        let communityDeck = WordDeck(
+            id: "community.oficina",
+            title: "Oficina pública",
+            subtitle: "Comunidad",
+            iconName: "briefcase.fill",
+            pairs: [
+                WordPair(civilianWord: "Café", impostorWord: "Té", hint: "Bebida"),
+                WordPair(civilianWord: "Jefe", impostorWord: "Coordinador", hint: "Manda")
+            ]
+        )
+        #expect(engine.receiveSyncedDeck(communityDeck))
+
+        let viewModel = LobbyViewModel(engine: engine, userDefaults: defaults)
+        #expect(viewModel.visibleDecks.contains { $0.id == communityDeck.id })
+
+        let reportURL = try #require(viewModel.reportURL(for: communityDeck))
+        let reportString = reportURL.absoluteString
+        #expect(reportString.hasPrefix("mailto:contact@everfolkstudio.es"))
+        #expect(reportString.contains("community.oficina"))
+        #expect(reportURL.absoluteString.contains("Oficina"))
+        #expect(viewModel.reportURL(for: WordDeck.builtInDecks[0]) == nil)
+
+        viewModel.selectDeck(communityDeck.id)
+        #expect(engine.selectedDeckID == communityDeck.id)
+
+        viewModel.hideCommunityDeck(communityDeck.id)
+        #expect(!viewModel.visibleDecks.contains { $0.id == communityDeck.id })
+        #expect(engine.decks.contains { $0.id == communityDeck.id })
+        #expect(engine.selectedDeckID == WordDeck.builtInDecks[0].id)
+        #expect(viewModel.hiddenCommunityDeckIDs.contains(communityDeck.id))
+
+        let reloaded = LobbyViewModel(engine: engine, userDefaults: defaults)
+        #expect(!reloaded.visibleDecks.contains { $0.id == communityDeck.id })
+        #expect(reloaded.hiddenCommunityDeckIDs.contains(communityDeck.id))
+    }
+
     // MARK: Helpers
 
     private func makeSampleCustomDeck() throws -> WordDeck {
