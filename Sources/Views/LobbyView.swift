@@ -44,7 +44,7 @@ struct LobbyView: View {
         .sensoryFeedback(.selection, trigger: engine.mode)
         .sensoryFeedback(.selection, trigger: engine.connectionMode)
         .sheet(isPresented: $showRulesSheet) {
-            RulesAndPrivacySheet()
+            RulesAndPrivacySheet(customDeckStore: viewModel.customDeckStore, engine: engine)
         }
         .sheet(isPresented: $showDeckEditor) {
             CustomDeckEditorSheet { deck in

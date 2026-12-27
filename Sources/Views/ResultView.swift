@@ -1,8 +1,11 @@
+import StoreKit
 import SwiftUI
 
 struct ResultView: View {
     let engine: GameEngine
     @State private var viewModel: ResultViewModel
+    @Environment(\.requestReview) private var requestReview
+    @State private var reviewPromptService = ReviewPromptService()
 
     init(engine: GameEngine) {
         self.engine = engine
@@ -34,6 +37,10 @@ struct ResultView: View {
         }
         .task {
             await viewModel.revealAfterBeat()
+            // Native review request after achievement with cooldown
+            if reviewPromptService.recordCompletedRoundAndShouldRequestReview() {
+                requestReview()
+            }
         }
         .animation(.spring(response: 0.55, dampingFraction: 0.8), value: viewModel.isRevealed)
         .sensoryFeedback(.impact(weight: .heavy, intensity: 0.9), trigger: viewModel.isRevealed)

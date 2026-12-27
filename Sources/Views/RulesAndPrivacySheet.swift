@@ -5,7 +5,17 @@ import SwiftUI
 /// and how the app handles privacy.
 struct RulesAndPrivacySheet: View {
     @Environment(\.dismiss) private var dismiss
-
+    @Environment(\.requestReview) private var requestReview
+    @Environment(\.scenePhase) private var scenePhase
+    
+    let customDeckStore: CustomDeckStore
+    let engine: GameEngine
+    
+    // Export data state
+    @State private var showingExportShareLink = false
+    @State private var exportData: Data?
+    @State private var showingDeleteConfirmation = false
+    
     var body: some View {
         ZStack {
             TabletopBackdrop()
@@ -206,7 +216,54 @@ struct RulesAndPrivacySheet: View {
                 title: "Editorial",
                 detail: "Infiltrado está publicado por EverFolk Studio."
             )
-
+            
+            // Export/Delete data section
+            HStack(spacing: 6) {
+                Image(systemName: "square.and.arrow.down")
+                    .font(.tabletopLabel(11, weight: .bold))
+                    .foregroundStyle(customDeckStore.decks.isEmpty ? TabletopTheme.inkSoft : TabletopTheme.ink)
+                Text("Exportar mazos propios (JSON)")
+                    .font(.tabletopBody(13, weight: .medium))
+                    .foregroundStyle(customDeckStore.decks.isEmpty ? TabletopTheme.inkSoft : TabletopTheme.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.72)
+                Spacer()
+            }
+            .padding(8)
+            .background(customDeckStore.decks.isEmpty ? TabletopTheme.cardRaised.opacity(0.5) : TabletopTheme.cardRaised.opacity(0.7))
+            .onTapGesture { showingExportShareLink = true }
+            .accessibilityLabel("Exportar mazos propios como JSON")
+            .accessibilityIdentifier("rules.export-decks")
+            
+            let hiddenIDs = UserDefaults.standard.stringArray(forKey: LobbyViewModel.hiddenCommunityDeckIdsKey) ?? []
+            if !customDeckStore.decks.isEmpty || !hiddenIDs.isEmpty {
+                Button(role: .destructive) {
+                    showingDeleteConfirmation = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "trash.fill")
+                            .font(.tabletopLabel(11, weight: .bold))
+                            .foregroundStyle(TabletopTheme.crimsonText)
+                        Text("Borrar todos mis datos")
+                            .font(.tabletopBody(13, weight: .medium))
+                            .foregroundStyle(TabletopTheme.crimsonText)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.72)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Borrar todos los datos personales")
+                .accessibilityIdentifier("rules.delete-all-data")
+                .confirmationDialog("¿Borrar todos los datos?", isPresented: $showingDeleteConfirmation) {
+                    Button("Borrar todo", role: .destructive) {
+                        eraseAllData()
+                    }
+                    Button("Cancelar", role: .cancel) { }
+                } message: {
+                    Text("Esto eliminará tus mazos personalizados, los mazos ocultos de la comunidad y tu puntuación. Esta acción no se puede deshacer.")
+                }
+            }
+            
             legalSection
         }
     }
@@ -272,6 +329,36 @@ struct RulesAndPrivacySheet: View {
                 dismiss()
             }
             .accessibilityIdentifier("rules.done")
+            
+            // Delete all data destructive button (visible when there's data to delete)
+            let hiddenIDs = UserDefaults.standard.stringArray(forKey: LobbyViewModel.hiddenCommunityDeckIdsKey) ?? []
+            if !customDeckStore.decks.isEmpty || !hiddenIDs.isEmpty {
+                Button(role: .destructive) {
+                    showingDeleteConfirmation = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "trash.fill")
+                            .font(.tabletopLabel(11, weight: .bold))
+                            .foregroundStyle(TabletopTheme.crimsonText)
+                        Text("Borrar todos mis datos")
+                            .font(.tabletopBody(13, weight: .medium))
+                            .foregroundStyle(TabletopTheme.crimsonText)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.72)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Borrar todos los datos personales")
+                .accessibilityIdentifier("rules.delete-all-data")
+                .confirmationDialog("¿Borrar todos los datos?", isPresented: $showingDeleteConfirmation) {
+                    Button("Borrar todo", role: .destructive) {
+                        eraseAllData()
+                    }
+                    Button("Cancelar", role: .cancel) { }
+                } message: {
+                    Text("Esto eliminará tus mazos personalizados, los mazos ocultos de la comunidad y tu puntuación. Esta acción no se puede deshacer.")
+                }
+            }
         }
         .padding(.horizontal, 20)
         .padding(.top, 12)
@@ -288,6 +375,16 @@ struct RulesAndPrivacySheet: View {
             )
             .ignoresSafeArea()
         }
+    }
+    
+    // MARK: Erase all data function
+
+    private func eraseAllData() {
+        // 1. Erase all user data from GameEngine
+        Task { await engine.eraseAllUserData() }
+        
+        // 2. Dismiss the sheet
+        dismiss()
     }
 }
 

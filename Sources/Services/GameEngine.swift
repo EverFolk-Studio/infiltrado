@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import Infiltrado
 
 /// Single source of truth for the table: roster, couples, decks, round assignments, turn order,
 /// timer, secret votes, scoreboard and optional host-authoritative SharePlay sync.
@@ -12,6 +13,16 @@ final class GameEngine {
     static let maxCouples = 6
     static let pointsForWin = 2
     static let nameMaxLength = 18
+
+    // MARK: - Analytics
+
+    /// Optional analytics tracker. Defaults to no‑op if nil, preserving `NSPrivacyTracking: false`.
+    @ObservationIgnored let analytics: AnalyticsTracking
+
+    // MARK: - Custom deck store
+
+    /// Optional custom deck store for erasing all user data. Defaults to no‑op if nil.
+    @ObservationIgnored let customDeckStore: CustomDeckStore?
 
     // MARK: Roster & configuration
 
@@ -49,6 +60,8 @@ final class GameEngine {
     // MARK: SharePlay
 
     @ObservationIgnored let sharePlay: SharePlayService
+    @ObservationIgnored let cloudKit: CloudKitDeckService
+
     @ObservationIgnored private var lastWordPairID: UUID?
     @ObservationIgnored private var revision = 0
     @ObservationIgnored private var pendingSelectedDeckID: String?
@@ -57,11 +70,15 @@ final class GameEngine {
 
     init(
         sharePlay: SharePlayService? = nil,
+        cloudKit: CloudKitDeckService? = nil,
         decks: [WordDeck] = WordDeck.builtInDecks,
-        turnDurationSeconds: Int = 45
+        turnDurationSeconds: Int = 45,
+        analytics: AnalyticsTracking = NoOpAnalyticsTracker(),
+        customDeckStore: CustomDeckStore? = nil
     ) {
         let service = sharePlay ?? SharePlayService()
         self.sharePlay = service
+        self.cloudKit = cloudKit ?? CloudKitDeckService()
         let availableDecks = decks.isEmpty ? WordDeck.builtInDecks : decks
         self.decks = availableDecks
         self.selectedDeckID = availableDecks[0].id
@@ -73,6 +90,8 @@ final class GameEngine {
         let resolvedTurnDuration = max(turnDurationSeconds, 1)
         self.turnDurationSeconds = resolvedTurnDuration
         self.turnTimeRemaining = resolvedTurnDuration
+        self.analytics = analytics
+        self.customDeckStore = customDeckStore
 
         service.onMessage = { [weak self] message, participantId in
             self?.handleSharePlayMessage(message, from: participantId)
@@ -462,6 +481,7 @@ final class GameEngine {
 
     @discardableResult
     func startRound() -> Bool {
+        analytics.track(.roundStarted, metadata: ["roundNumber": "\(roundNumber + 1)"])
         guard phase == .lobby || phase == .result else { return false }
         if forwardToHost(.startRound) { return true }
         let started = performStartRound()
@@ -517,10 +537,42 @@ final class GameEngine {
     }
 
     func returnToLobby() {
+        analytics.track(.roundAbandoned, metadata: ["roundNumber": "\(roundNumber)"])
         guard phase != .lobby else { return }
         if forwardToHost(.returnToLobby) { return }
         performReturnToLobby()
         publishSnapshotIfHost()
+    }
+
+    // MARK: - Complete data erasure
+
+    /// erases all user-created data: custom decks, scoreboard, hidden community decks,
+    /// and private CloudKit custom decks. Intended for a "Delete All Data" action.
+    func eraseAllUserData() async {
+        // 1. Remove custom decks from the engine (sync, but called from async context)
+        let customDeckIDs = decks.filter { $0.isCustom }.map { $0.id }
+        for id in customDeckIDs {
+            _ = removeCustomDeck(id: id)
+        }
+
+        // 2. Reset selectedDeckID to first built-in deck
+        selectedDeckID = WordDeck.builtInDecks.first?.id ?? ""
+
+        // 3. Reset all player scores
+        resetScores()
+
+        // 4. Clear custom deck store locally (if available)
+        if let store = customDeckStore {
+            store.removeAll()
+        }
+
+        // 5. Remove hidden community deck IDs from UserDefaults
+        UserDefaults.standard.removeObject(forKey: LobbyViewModel.hiddenCommunityDeckIdsKey)
+
+        // 6. Delete private CloudKit custom decks
+        for id in customDeckIDs {
+            await cloudKit.deleteCustomDeck(id: id)
+        }
     }
 
     // MARK: Round flow (private mutations)
@@ -760,6 +812,7 @@ final class GameEngine {
             tallies: tallies,
             wasTie: leaders.count > 1
         )
+        analytics.track(.roundCompleted, metadata: ["roundNumber": "\(roundNumber)"])
         phase = .result
     }
 

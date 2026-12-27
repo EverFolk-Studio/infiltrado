@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import Infiltrado
 
 @MainActor
 @Observable
@@ -7,6 +8,7 @@ final class LobbyViewModel {
     let engine: GameEngine
     let cloudKit: CloudKitDeckService
     let customDeckStore: CustomDeckStore
+    let analytics: AnalyticsTracking
 
     var selectedMode: GameMode
     var newPlayerName = ""
@@ -32,12 +34,14 @@ final class LobbyViewModel {
         engine: GameEngine,
         cloudKit: CloudKitDeckService? = nil,
         customDeckStore: CustomDeckStore? = nil,
+        analytics: AnalyticsTracking = NoOpAnalyticsTracker(),
         userDefaults: UserDefaults = .standard
     ) {
         self.engine = engine
         self.cloudKit = cloudKit ?? CloudKitDeckService()
         let store = customDeckStore ?? CustomDeckStore()
         self.customDeckStore = store
+        self.analytics = analytics
         self.userDefaults = userDefaults
         let storedHidden = userDefaults.stringArray(forKey: Self.hiddenCommunityDeckIdsKey) ?? []
         self.hiddenCommunityDeckIDs = Set(storedHidden)
@@ -166,6 +170,7 @@ final class LobbyViewModel {
     func addCustomDeck(_ deck: WordDeck) -> Bool {
         guard engine.addCustomDeck(deck) else { return false }
         _ = customDeckStore.add(deck)
+        analytics.track(.customDeckCreated, metadata: ["deckTitle": deck.title, "deckID": deck.id])
         validationMessage = nil
         let service = cloudKit
         pendingCloudSync = Task { _ = await service.saveCustomDeck(deck) }

@@ -88,6 +88,35 @@ final class CustomDeckStore {
             self?.writeTask = nil
         }
     }
+
+    /// Returns pretty-printed JSON data of the current `decks` array.
+    func exportJSONData() -> Data? {
+        let encoded = try? JSONEncoder().encode(decks)
+        return encoded?.prettyPrinted
+    }
+
+    /// Clears `decks` and deletes the persistent JSON file, cancelling pending writes.
+    func removeAll() {
+        writeTask?.cancel()
+        writeTask = nil
+        pendingSnapshot = nil
+        decks.removeAll()
+        do {
+            try FileManager.default.removeItem(at: fileURL)
+        } catch {
+            // Silent fallback: in-memory state is already cleared.
+        }
+    }
+}
+
+extension Data {
+    /// Returns the data pretty-printed with 2-space indentation.
+    var prettyPrinted: Data? {
+        guard let jsonObject = try? JSONSerialization.jsonObject(with: self, options: []),
+              let prettyData = try? JSONSerialization.data(withJSONObject: jsonObject, options: [.prettyPrinted])
+        else { return nil }
+        return prettyData
+    }
 }
 
 /// Serializes JSON encoding and disk writes off the main actor.
