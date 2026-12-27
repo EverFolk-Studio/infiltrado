@@ -48,6 +48,7 @@ struct LobbyView: View {
             bottomCTA
         }
         .task {
+            engine.sharePlay.startObservingIfNeeded()
             await viewModel.loadCommunityDecksIfNeeded()
         }
         .onChange(of: engine.mode) { _, _ in
@@ -61,6 +62,16 @@ struct LobbyView: View {
         .sheet(isPresented: $showDeckEditor) {
             CustomDeckEditorSheet { deck in
                 viewModel.addCustomDeck(deck)
+            }
+        }
+        .sheet(
+            isPresented: Binding(
+                get: { engine.sharePlay.shouldPresentSharingSheet },
+                set: { engine.sharePlay.shouldPresentSharingSheet = $0 }
+            )
+        ) {
+            SharePlaySharingSheet {
+                engine.sharePlay.shouldPresentSharingSheet = false
             }
         }
         .confirmationDialog(

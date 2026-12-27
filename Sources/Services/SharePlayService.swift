@@ -6,7 +6,9 @@ import Observation
 // MARK: - SharePlay activity
 
 struct InfiltradoActivity: GroupActivity, Sendable {
-    static let activityIdentifier = "com.example.infiltrado.shareplay"
+    static var activityIdentifier: String {
+        "\(Bundle.main.bundleIdentifier ?? "com.everfolkstudio.infiltrado").shareplay"
+    }
 
     var metadata: GroupActivityMetadata {
         get async {
@@ -91,6 +93,7 @@ final class SharePlayService {
 
     private(set) var status: Status = .idle
     private(set) var isHost: Bool = true
+    var shouldPresentSharingSheet: Bool = false
 
     @ObservationIgnored private var session: GroupSession<InfiltradoActivity>?
     @ObservationIgnored private var messenger: GroupSessionMessenger?
@@ -114,9 +117,14 @@ final class SharePlayService {
 
     // MARK: Activation
 
+    func startObservingIfNeeded() {
+        beginObservingSessions()
+    }
+
     func activate() async {
         guard !isConnected, status != .activating else { return }
         status = .activating
+        beginObservingSessions()
 
         let activity = InfiltradoActivity()
         let preference = await activity.prepareForActivation()
@@ -126,7 +134,6 @@ final class SharePlayService {
             do {
                 let started = try await activity.activate()
                 if started {
-                    beginObservingSessions()
                     if !isConnected { status = .waiting }
                 } else {
                     status = .unavailable("SharePlay no pudo iniciar la llamada. Puedes jugar en modo local.")
@@ -135,7 +142,13 @@ final class SharePlayService {
                 status = .unavailable("No se pudo iniciar SharePlay. Puedes jugar en modo local.")
             }
         case .activationDisabled:
-            status = .unavailable("SharePlay no está disponible en este dispositivo o Simulador. Puedes jugar en modo local.")
+            // Not currently in an active FaceTime call: present Apple's SharePlay invite sheet.
+            #if targetEnvironment(simulator)
+            status = .unavailable("En el Simulador no hay FaceTime activo. Puedes probar en modo local.")
+            #else
+            status = .waiting
+            shouldPresentSharingSheet = true
+            #endif
         case .cancelled:
             status = .unavailable("Se canceló la llamada de FaceTime. Puedes jugar en modo local.")
         @unknown default:
