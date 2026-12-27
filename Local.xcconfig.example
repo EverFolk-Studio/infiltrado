@@ -1,0 +1,3 @@
+// Copia este archivo como Local.xcconfig y rellena tus valores locales
+DEVELOPMENT_TEAM =
+PRODUCT_BUNDLE_IDENTIFIER = com.example.infiltrado

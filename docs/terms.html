@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F7F3EB">
+  <meta name="description" content="Términos de uso de Infiltrado, el juego de palabras secretas e infiltrados de EverFolk Studio.">
+  <title>Términos de Uso · Infiltrado</title>
+  <style>
+    :root {
+      --paper: #F7F3EB;
+      --paper-deep: #EFE7DA;
+      --card: #FFFCF7;
+      --ink: #16161A;
+      --ink-soft: #5F594F;
+      --ink-faint: #8B8376;
+      --crimson: #D63826;
+      --forest: #1E6B4B;
+      --gold: #8A6418;
+      --border: rgba(22, 22, 26, 0.14);
+      --hairline: rgba(22, 22, 26, 0.10);
+      --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { -webkit-text-size-adjust: 100%; }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 12% -10%, rgba(255, 255, 255, 0.9), transparent 42%),
+        var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 17px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      width: min(100% - 40px, 760px);
+      margin: 0 auto;
+    }
+
+    header.site {
+      padding: 26px 0 0;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    .seal {
+      display: inline-grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--crimson);
+      color: var(--paper);
+      font-family: var(--serif);
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1;
+      box-shadow: inset 0 0 0 2px rgba(247, 243, 235, 0.22), 0 1px 2px rgba(58, 42, 24, 0.22);
+    }
+
+    .brand-name {
+      font-family: var(--serif);
+      font-weight: 700;
+      font-size: 22px;
+      letter-spacing: -0.01em;
+    }
+
+    nav.links {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    nav.links a {
+      color: var(--ink-soft);
+      text-decoration: none;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    nav.links a:hover { color: var(--ink); }
+
+    nav.links a[aria-current="page"] {
+      color: var(--crimson);
+      background: var(--card);
+      border-color: var(--border);
+    }
+
+    .rule {
+      height: 1px;
+      margin-top: 18px;
+      background: linear-gradient(90deg, var(--ink), var(--ink) 18%, var(--border) 18%, var(--border));
+      opacity: 0.85;
+    }
+
+    .hero {
+      padding: 44px 0 28px;
+    }
+
+    .eyebrow {
+      margin: 0 0 12px;
+      color: var(--crimson);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: var(--serif);
+      font-weight: 700;
+      font-size: clamp(2.3rem, 7vw, 3.4rem);
+      line-height: 1.04;
+      letter-spacing: -0.025em;
+    }
+
+    .lede {
+      margin: 18px 0 0;
+      max-width: 56ch;
+      color: var(--ink-soft);
+      font-size: clamp(1.02rem, 2.4vw, 1.15rem);
+    }
+
+    .meta {
+      margin: 18px 0 0;
+      color: var(--ink-faint);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    main { padding-bottom: 24px; }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin: 8px 0 34px;
+    }
+
+    .summary-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 6px 18px rgba(58, 42, 24, 0.06);
+    }
+
+    .summary-item strong {
+      display: block;
+      font-family: var(--serif);
+      font-size: 1.08rem;
+      margin-bottom: 4px;
+    }
+
+    .summary-item span {
+      display: block;
+      color: var(--ink-soft);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    section.card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px 26px 8px;
+      margin: 0 0 16px;
+      box-shadow: 0 8px 24px rgba(58, 42, 24, 0.06);
+    }
+
+    section.card h2 {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      margin: 0 0 12px;
+      font-family: var(--serif);
+      font-size: clamp(1.3rem, 3.6vw, 1.55rem);
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+
+    section.card h2 .num {
+      flex: none;
+      color: var(--crimson);
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+    }
+
+    section.card h3 {
+      margin: 22px 0 6px;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+    }
+
+    section.card p,
+    section.card li {
+      color: var(--ink-soft);
+      font-size: 15.5px;
+    }
+
+    section.card p { margin: 0 0 14px; }
+
+    section.card ul {
+      margin: 0 0 16px;
+      padding-left: 1.15em;
+    }
+
+    section.card li { margin-bottom: 8px; }
+
+    section.card li strong { color: var(--ink); }
+
+    .callout {
+      border-left: 3px solid var(--forest);
+      background: rgba(30, 107, 75, 0.07);
+      border-radius: 0 12px 12px 0;
+      padding: 12px 16px;
+      margin: 4px 0 18px;
+      color: var(--ink-soft);
+      font-size: 15px;
+    }
+
+    a { color: var(--crimson); text-underline-offset: 2px; }
+
+    a:hover { color: var(--ink); }
+
+    footer.site {
+      margin-top: 30px;
+      padding: 22px 0 40px;
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 20px;
+      flex-wrap: wrap;
+      color: var(--ink-faint);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    footer.site a {
+      color: var(--ink-soft);
+      text-decoration: none;
+      margin-left: 16px;
+    }
+
+    footer.site a:hover { color: var(--crimson); }
+
+    @media (max-width: 640px) {
+      body { font-size: 16px; }
+      .wrap { width: min(100% - 30px, 760px); }
+      .hero { padding: 32px 0 22px; }
+      .summary { grid-template-columns: 1fr; }
+      section.card { padding: 20px 18px 4px; border-radius: 18px; }
+      nav.links a { padding: 8px 10px; }
+      footer.site a { margin-left: 0; margin-right: 14px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site">
+    <div class="wrap">
+      <div class="topbar">
+        <a class="brand" href="index.html" aria-label="Infiltrado, inicio">
+          <span class="seal" aria-hidden="true">I</span>
+          <span class="brand-name">Infiltrado</span>
+        </a>
+        <nav class="links" aria-label="Navegación principal">
+          <a href="index.html">Inicio</a>
+          <a href="support.html">Soporte</a>
+          <a href="privacy.html">Privacidad</a>
+          <a href="terms.html" aria-current="page">Términos</a>
+        </nav>
+      </div>
+      <div class="rule" aria-hidden="true"></div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="hero">
+      <p class="eyebrow">EverFolk Studio · Términos de uso</p>
+      <h1>Reglas claras<br>también fuera de la mesa.</h1>
+      <p class="lede">Estos términos regulan el uso de Infiltrado, el juego de mesa para grupos y parejas publicado por EverFolk Studio. Al descargar o usar la app aceptas estas condiciones.</p>
+      <p class="meta">Última actualización: diciembre de 2026</p>
+    </div>
+
+    <div class="summary" aria-label="Resumen rápido">
+      <div class="summary-item">
+        <strong>Juego para disfrutar</strong>
+        <span>Infiltrado es una app de entretenimiento para jugar en grupo.</span>
+      </div>
+      <div class="summary-item">
+        <strong>Sin cuentas ni compras sorpresa</strong>
+        <span>No hay registro. Las funciones descritas funcionan sin suscripciones ocultas.</span>
+      </div>
+      <div class="summary-item">
+        <strong>Tus mazos son tuyos</strong>
+        <span>Conservas la propiedad del contenido que creas con la app.</span>
+      </div>
+    </div>
+
+    <section class="card" id="aceptacion">
+      <h2><span class="num">01</span>Aceptación de los términos</h2>
+      <p>Al descargar, instalar o utilizar Infiltrado (la «app»), aceptas estos Términos de Uso y la <a href="privacy.html">Política de Privacidad</a>. Si no estás de acuerdo con alguna de estas condiciones, no utilices la app.</p>
+      <p>Estos términos se aplican a la app Infiltrado para iOS y a estas páginas informativas publicadas por <strong>EverFolk Studio</strong>.</p>
+    </section>
+
+    <section class="card" id="servicio">
+      <h2><span class="num">02</span>Descripción del servicio</h2>
+      <p>Infiltrado es un juego de palabras secretas e infiltrados para jugar en grupo, en modo local pasando el móvil o en llamadas con FaceTime y SharePlay. La app incluye mazos de palabras integrados y permite crear mazos propios.</p>
+      <p>La voz de los jugadores viaja por FaceTime. Infiltrado solo sincroniza el estado de la partida y no graba ni transmite audio.</p>
+    </section>
+
+    <section class="card" id="uso">
+      <h2><span class="num">03</span>Uso permitido</h2>
+      <p>Puedes usar Infiltrado para fines personales y de entretenimiento. Te comprometes a no:</p>
+      <ul>
+        <li><strong>Realizar ingeniería inversa</strong> ni intentar vulnerar, descompilar o extraer el código de la app salvo en la medida permitida por la ley.</li>
+        <li><strong>Interferir en el funcionamiento</strong> de la app, de SharePlay, de iCloud o de los dispositivos de otros jugadores.</li>
+        <li><strong>Crear o publicar contenido ilegal, ofensivo o que vulnere derechos de terceros</strong> en los mazos propios o en los mazos de la comunidad.</li>
+        <li><strong>Suplantar a EverFolk Studio</strong> o presentar la app como propia.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="contenido">
+      <h2><span class="num">04</span>Mazos propios y contenido de usuario</h2>
+      <p>Los mazos que creas con Infiltrado son tuyos. EverFolk Studio no reclama ningún derecho sobre sus títulos, palabras o pistas.</p>
+      <ul>
+        <li><strong>Almacenamiento:</strong> los mazos se guardan en tu dispositivo y, si iCloud está disponible, se copian a tu cuenta privada de iCloud.</li>
+        <li><strong>Partidas SharePlay:</strong> durante una sesión activa, los mazos propios creados o seleccionados se comparten con los participantes de esa llamada.</li>
+        <li><strong>Mazos de la comunidad:</strong> son mazos publicados por otros usuarios en la base pública de iCloud. EverFolk Studio no los revisa ni garantiza su exactitud, y puedes reportar contenido inapropiado escribiendo a <a href="mailto:contact@everfolkstudio.es">contact@everfolkstudio.es</a>.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="propiedad">
+      <h2><span class="num">05</span>Propiedad intelectual</h2>
+      <p>La app, su diseño, su identidad visual, sus textos, sus mazos integrados y el nombre <strong>Infiltrado</strong> pertenecen a EverFolk Studio o se utilizan con licencia. Estos términos no te otorgan ningún derecho sobre la marca ni sobre el software más allá del uso personal de la app.</p>
+      <p>Apple, FaceTime, iCloud, SharePlay y App Store son marcas de Apple Inc. El uso de esos servicios se rige además por las condiciones de Apple.</p>
+      <p>Si consideras que cualquier contenido infringe derechos de autor o de propiedad intelectual, envía una reclamación (notificación DMCA) indicando la obra protegida, la URL del contenido afectado, tus datos de contacto y una declaración de buena fe a <strong><a href="mailto:copyright@everfolkstudio.es">copyright@everfolkstudio.es</a></strong>. Todas las reclamaciones se revisan y, cuando proceda, el contenido se retira o deshabilita.</p>
+    </section>
+
+    <section class="card" id="disponibilidad">
+      <h2><span class="num">06</span>Disponibilidad y cambios</h2>
+      <p>Intentamos que Infiltrado funcione de forma estable, pero el servicio se ofrece «tal cual» y «según disponibilidad». Algunas funciones dependen de servicios de Apple (FaceTime, SharePlay, iCloud o App Store) y pueden no estar disponibles en todos los dispositivos, regiones o versiones de iOS.</p>
+      <p>Podemos publicar actualizaciones, cambiar funciones o dejar de dar soporte a versiones antiguas de la app.</p>
+    </section>
+
+    <section class="card" id="responsabilidad">
+      <h2><span class="num">07</span>Limitación de responsabilidad</h2>
+      <p>En la medida permitida por la ley, EverFolk Studio no será responsable de daños indirectos, pérdida de datos almacenados en tu dispositivo o en iCloud, ni de interrupciones causadas por servicios de terceros como FaceTime, SharePlay o iCloud.</p>
+      <div class="callout">Nada en estos términos limita los derechos que la legislación de consumidores te reconozca de forma imperativa.</div>
+    </section>
+
+    <section class="card" id="privacidad">
+      <h2><span class="num">08</span>Privacidad</h2>
+      <p>Infiltrado no crea cuentas ni recopila datos personales para EverFolk Studio. Todos los detalles sobre qué datos se tratan y cómo se eliminan están en la <a href="privacy.html">Política de Privacidad</a>.</p>
+    </section>
+
+    <section class="card" id="cambios">
+      <h2><span class="num">09</span>Cambios en estos términos</h2>
+      <p>Si actualizamos estos términos, publicaremos la nueva versión en esta página con una fecha de actualización revisada antes de lanzar la siguiente versión de la app. Si los cambios son importantes, también los describiremos en las notas de la actualización.</p>
+    </section>
+
+    <section class="card" id="contacto">
+      <h2><span class="num">10</span>Contacto</h2>
+      <p>Para cualquier duda sobre estos términos escribe a <strong><a href="mailto:contact@everfolkstudio.es">contact@everfolkstudio.es</a></strong> o visita la página de <a href="support.html">soporte</a>. Para notificaciones de propiedad intelectual o DMCA, escribe a <strong><a href="mailto:copyright@everfolkstudio.es">copyright@everfolkstudio.es</a></strong>.</p>
+    </section>
+  </main>
+
+  <footer class="site wrap">
+    <span>© 2026 EverFolk Studio · Infiltrado</span>
+    <span>
+      <a href="index.html">Inicio</a>
+      <a href="support.html">Soporte</a>
+      <a href="privacy.html">Privacidad</a>
+      <a href="terms.html">Términos</a>
+    </span>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,11 @@
+# Local signing configuration (never commit real Team IDs)
+Local.xcconfig
+
+# Generated Xcode project & build output
+Infiltrado.xcodeproj/
+DerivedData/
+build/
+build_local/
+*.xcuserstate
+xcuserdata/
+.DS_Store

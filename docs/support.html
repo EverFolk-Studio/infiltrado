@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F7F3EB">
+  <meta name="description" content="Soporte y preguntas frecuentes de Infiltrado, el juego de palabras secretas e infiltrados de EverFolk Studio.">
+  <title>Soporte · Infiltrado</title>
+  <style>
+    :root {
+      --paper: #F7F3EB;
+      --paper-deep: #EFE7DA;
+      --card: #FFFCF7;
+      --ink: #16161A;
+      --ink-soft: #5F594F;
+      --ink-faint: #8B8376;
+      --crimson: #D63826;
+      --forest: #1E6B4B;
+      --gold: #8A6418;
+      --border: rgba(22, 22, 26, 0.14);
+      --hairline: rgba(22, 22, 26, 0.10);
+      --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { -webkit-text-size-adjust: 100%; }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 12% -10%, rgba(255, 255, 255, 0.9), transparent 42%),
+        var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 17px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      width: min(100% - 40px, 760px);
+      margin: 0 auto;
+    }
+
+    header.site { padding: 26px 0 0; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    .seal {
+      display: inline-grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--crimson);
+      color: var(--paper);
+      font-family: var(--serif);
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1;
+      box-shadow: inset 0 0 0 2px rgba(247, 243, 235, 0.22), 0 1px 2px rgba(58, 42, 24, 0.22);
+    }
+
+    .brand-name {
+      font-family: var(--serif);
+      font-weight: 700;
+      font-size: 22px;
+      letter-spacing: -0.01em;
+    }
+
+    nav.links {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    nav.links a {
+      color: var(--ink-soft);
+      text-decoration: none;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    nav.links a:hover { color: var(--ink); }
+
+    nav.links a[aria-current="page"] {
+      color: var(--crimson);
+      background: var(--card);
+      border-color: var(--border);
+    }
+
+    .rule {
+      height: 1px;
+      margin-top: 18px;
+      background: linear-gradient(90deg, var(--ink), var(--ink) 18%, var(--border) 18%, var(--border));
+      opacity: 0.85;
+    }
+
+    .hero { padding: 44px 0 28px; }
+
+    .eyebrow {
+      margin: 0 0 12px;
+      color: var(--crimson);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: var(--serif);
+      font-weight: 700;
+      font-size: clamp(2.3rem, 7vw, 3.4rem);
+      line-height: 1.04;
+      letter-spacing: -0.025em;
+    }
+
+    .lede {
+      margin: 18px 0 0;
+      max-width: 56ch;
+      color: var(--ink-soft);
+      font-size: clamp(1.02rem, 2.4vw, 1.15rem);
+    }
+
+    .jump {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 24px 0 6px;
+    }
+
+    .jump a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--ink-soft);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .jump a:hover { color: var(--crimson); border-color: rgba(214, 56, 38, 0.35); }
+
+    main { padding-bottom: 24px; }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin: 26px 0 34px;
+    }
+
+    .step {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 6px 18px rgba(58, 42, 24, 0.06);
+    }
+
+    .step .n {
+      display: inline-grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: rgba(214, 56, 38, 0.1);
+      color: var(--crimson);
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .step strong {
+      display: block;
+      font-family: var(--serif);
+      font-size: 1.04rem;
+      line-height: 1.25;
+      margin-bottom: 4px;
+    }
+
+    .step span {
+      display: block;
+      color: var(--ink-soft);
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+
+    .group-title {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      margin: 34px 0 12px;
+    }
+
+    .group-title h2 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: clamp(1.55rem, 4vw, 1.95rem);
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+    }
+
+    .group-title .num {
+      flex: none;
+      color: var(--crimson);
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+    }
+
+    details.faq {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 0 20px;
+      margin-bottom: 10px;
+      box-shadow: 0 6px 18px rgba(58, 42, 24, 0.05);
+    }
+
+    details.faq summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 17px 0;
+      font-weight: 750;
+      font-size: 16px;
+      line-height: 1.35;
+      color: var(--ink);
+    }
+
+    details.faq summary::-webkit-details-marker { display: none; }
+
+    details.faq summary::after {
+      content: "+";
+      flex: none;
+      display: inline-grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      color: var(--crimson);
+      font-size: 18px;
+      font-weight: 500;
+      line-height: 1;
+      transition: transform 0.18s ease;
+    }
+
+    details.faq[open] summary::after { transform: rotate(45deg); }
+
+    details.faq .answer {
+      padding: 0 0 18px;
+      color: var(--ink-soft);
+      font-size: 15.5px;
+      line-height: 1.65;
+    }
+
+    details.faq .answer p { margin: 0 0 12px; }
+    details.faq .answer p:last-child { margin-bottom: 0; }
+    details.faq .answer ul { margin: 0 0 12px; padding-left: 1.15em; }
+    details.faq .answer li { margin-bottom: 6px; }
+    details.faq .answer strong { color: var(--ink); }
+
+    .note {
+      border-left: 3px solid var(--forest);
+      background: rgba(30, 107, 75, 0.07);
+      border-radius: 0 12px 12px 0;
+      padding: 12px 16px;
+      margin: 0 0 14px;
+      color: var(--ink-soft);
+      font-size: 15px;
+    }
+
+    .contact {
+      background: var(--ink);
+      color: var(--paper);
+      border-radius: 20px;
+      padding: 26px;
+      margin: 34px 0 10px;
+    }
+
+    .contact .eyebrow { color: #FF8A78; }
+
+    .contact h2 {
+      margin: 0 0 10px;
+      font-family: var(--serif);
+      font-size: clamp(1.5rem, 4vw, 1.9rem);
+      line-height: 1.15;
+    }
+
+    .contact p {
+      margin: 0 0 10px;
+      color: rgba(247, 243, 235, 0.78);
+      font-size: 15.5px;
+    }
+
+    .contact p:last-child { margin-bottom: 0; }
+
+    .contact a {
+      color: #FFB3A8;
+      text-underline-offset: 2px;
+    }
+
+    a { color: var(--crimson); text-underline-offset: 2px; }
+    a:hover { color: var(--ink); }
+
+    footer.site {
+      margin-top: 30px;
+      padding: 22px 0 40px;
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 20px;
+      flex-wrap: wrap;
+      color: var(--ink-faint);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    footer.site a {
+      color: var(--ink-soft);
+      text-decoration: none;
+      margin-left: 16px;
+    }
+
+    footer.site a:hover { color: var(--crimson); }
+
+    @media (max-width: 700px) {
+      .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 640px) {
+      body { font-size: 16px; }
+      .wrap { width: min(100% - 30px, 760px); }
+      .hero { padding: 32px 0 22px; }
+      details.faq { padding: 0 16px; border-radius: 16px; }
+      details.faq summary { font-size: 15px; }
+      .contact { padding: 22px 20px; }
+      nav.links a { padding: 8px 10px; }
+      footer.site a { margin-left: 0; margin-right: 14px; }
+    }
+
+    @media (max-width: 420px) {
+      .steps { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site">
+    <div class="wrap">
+      <div class="topbar">
+        <a class="brand" href="index.html" aria-label="Infiltrado, inicio">
+          <span class="seal" aria-hidden="true">I</span>
+          <span class="brand-name">Infiltrado</span>
+        </a>
+        <nav class="links" aria-label="Navegación principal">
+          <a href="index.html">Inicio</a>
+          <a href="support.html" aria-current="page">Soporte</a>
+          <a href="privacy.html">Privacidad</a>
+          <a href="terms.html">Términos</a>
+        </nav>
+      </div>
+      <div class="rule" aria-hidden="true"></div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="hero">
+      <p class="eyebrow">EverFolk Studio · Ayuda</p>
+      <h1>Cómo se juega,<br>sin complicaciones.</h1>
+      <p class="lede">Guía rápida y respuestas a las dudas más comunes sobre Infiltrado: partidas en local, SharePlay, mazos propios y privacidad.</p>
+      <div class="jump" aria-label="Ir a una sección">
+        <a href="#inicio">Primeros pasos</a>
+        <a href="#reglas">Reglas</a>
+        <a href="#shareplay">SharePlay</a>
+        <a href="#mazos">Mazos</a>
+        <a href="#privacidad">Privacidad</a>
+      </div>
+    </div>
+
+    <div class="steps" aria-label="Primeros pasos">
+      <div class="step">
+        <span class="n" aria-hidden="true">1</span>
+        <strong>Elige conexión y modo</strong>
+        <span>SharePlay con FaceTime o modo local. Después, Clásico o Pareja Infiltrada.</span>
+      </div>
+      <div class="step">
+        <span class="n" aria-hidden="true">2</span>
+        <strong>Prepara la mesa</strong>
+        <span>Añade de 3 a 12 jugadores o de 2 a 6 parejas y escoge un mazo.</span>
+      </div>
+      <div class="step">
+        <span class="n" aria-hidden="true">3</span>
+        <strong>Reparte y da pistas</strong>
+        <span>Cada persona mantiene pulsada su carta para ver su rol y luego habla en voz alta.</span>
+      </div>
+      <div class="step">
+        <span class="n" aria-hidden="true">4</span>
+        <strong>Votad y sumad puntos</strong>
+        <span>La mesa vota al sospechoso o a la pareja entera. Cada acierto suma 2 puntos.</span>
+      </div>
+    </div>
+
+    <div class="group-title" id="inicio">
+      <span class="num">01</span>
+      <h2>Primeros pasos</h2>
+    </div>
+
+    <details class="faq">
+      <summary>¿Necesito cuenta o conexión a internet para jugar?</summary>
+      <div class="answer">
+        <p>No. Infiltrado no tiene cuentas ni registro. Los 4 mazos incluidos funcionan sin conexión en modo local, pasando el móvil de mano en mano.</p>
+        <p>La conexión solo es necesaria para jugar en grupo con SharePlay o para leer y copiar mazos con iCloud.</p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>¿Cómo se juega en modo local?</summary>
+      <div class="answer">
+        <p>Elige <strong>Conexión → Local</strong> y pulsa para iniciar la ronda. Cada jugador mantiene pulsada su tarjeta para revelar su rol y su palabra; al soltar se oculta y el móvil pasa a la siguiente persona.</p>
+        <p>Las pistas se dicen en voz alta y la votación se registra en el mismo dispositivo, un jugador detrás de otro.</p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>¿Cuántos jugadores admite cada modo?</summary>
+      <div class="answer">
+        <ul>
+          <li><strong>Clásico:</strong> de 3 a 12 jugadores. Con 5 o más jugadores pueden jugar 2 infiltrados.</li>
+          <li><strong>Pareja Infiltrada:</strong> de 2 a 6 parejas. Una pareja completa es la infiltrada.</li>
+        </ul>
+      </div>
+    </details>
+
+    <div class="group-title" id="reglas">
+      <span class="num">02</span>
+      <h2>Reglas y puntuación</h2>
+    </div>
+
+    <details class="faq">
+      <summary>¿Qué significan «Palabra parecida» e «Impostor a ciegas»?</summary>
+      <div class="answer">
+        <p>En <strong>Palabra parecida</strong>, los infiltrados reciben una palabra similar a la real y deben disimular. En <strong>Impostor a ciegas</strong>, juegan sin ninguna palabra: solo escuchan a los demás e improvisan.</p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>¿Cómo funciona la votación y qué pasa si hay empate?</summary>
+      <div class="answer">
+        <p>La votación es secreta y secuencial. Nadie puede votarse a sí mismo ni a su propia pareja. En Pareja Infiltrada se vota a una pareja completa.</p>
+        <p>Si hay empate, se elimina la primera opción por orden de mesa. La pantalla de resultado indica que hubo empate.</p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>¿Cómo se reparten los puntos?</summary>
+      <div class="answer">
+        <p>Cada victoria suma <strong>2 puntos</strong>. Si cae un infiltrado, ganan los inocentes; si cae un inocente, ganan los infiltrados. En Pareja Infiltrada, los puntos van a los jugadores del lado ganador.</p>
+        <p>Desde el resultado puedes jugar otra ronda en la misma mesa sin repetir pareja de palabras, o reiniciar el marcador.</p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>¿El temporizador avanza solo?</summary>
+      <div class="answer">
+        <p>Cada turno de palabra tiene 45 segundos por defecto. Al llegar a cero no se avanza automáticamente: la mesa decide cuándo pasar al siguiente jugador.</p>
+      </div>
+    </details>
+
+    <div class="group-title" id="shareplay">
+      <span class="num">03</span>
+      <h2>SharePlay y FaceTime</h2>
+    </div>
+
+    <details class="faq" open>
+      <summary>¿Cómo juego con SharePlay?</summary>
+      <div class="answer">
+        <ul>
+          <li>Inicia una llamada de grupo por FaceTime.</li>
+          <li>En Infiltrado elige <strong>Conexión → SharePlay</strong> y pulsa «Iniciar SharePlay».</li>
+          <li>Acepta la invitación a la actividad en la llamada.</li>
+          <li>El anfitrión configura la mesa y reparte. Los turnos, las cartas, los votos y los mazos se sincronizan automáticamente.</li>
+        </ul>
+        <p>La voz viaja por FaceTime; la app solo sincroniza el estado de la partida.</p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>SharePlay no inicia o no aparece la actividad</summary>
+      <div class="answer">
+        <ul>
+          <li>Comprueba que hay una llamada de FaceTime activa y que todos usan iOS 17 o posterior.</li>
+          <li>Asegúrate de que SharePlay está activado en Ajustes y de que la app tiene permiso para usar GroupActivities.</li>
+          <li>Si la actividad no aparece, sal de la llamada, vuelve a entrar y pulsa de nuevo «Iniciar SharePlay».</li>
+          <li>En el Simulador de Xcode no hay llamada real: SharePlay muestra un aviso y la partida continúa en modo local.</li>
+        </ul>
+        <p>Si SharePlay deja de estar disponible a mitad de partida, la mesa puede seguir jugando en local sin perder las reglas ni los mazos incluidos.</p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>¿Se comparten mis mazos propios con la sala?</summary>
+      <div class="answer">
+        <p>Sí. Cuando creas un mazo propio o seleccionas un mazo durante una sesión de SharePlay activa, la app lo envía a los demás participantes de la llamada. Cada dispositivo lo añade o actualiza una sola vez y lo muestra en su carrusel de mazos, sin tener que compartirlo a mano.</p>
+        <p>El mazo se sincroniza por la mensajería de GroupActivities de Apple y solo lo reciben los participantes de esa llamada.</p>
+      </div>
+    </details>
+
+    <div class="group-title" id="mazos">
+      <span class="num">04</span>
+      <h2>Mazos propios e iCloud</h2>
+    </div>
+
+    <details class="faq">
+      <summary>¿Cómo creo un mazo propio?</summary>
+      <div class="answer">
+        <p>En el lobby, pulsa la tarjeta <strong>+ Nuevo mazo</strong>. Escribe un título y al menos 3 parejas de palabras (palabra real y palabra del infiltrado). También puedes añadir una pista para cada pareja.</p>
+        <p>Los mazos propios se guardan en tu dispositivo y se pueden borrar desde el mismo carrusel con el botón de eliminar.</p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>¿Dónde se guardan mis mazos?</summary>
+      <div class="answer">
+        <p>Se guardan en el almacenamiento local de la app. Si iCloud está disponible, también se copia una versión a tu base privada de iCloud para recuperarlos en tus dispositivos. Si iCloud no está disponible o no has iniciado sesión, el mazo sigue funcionando en local sin mostrar errores.</p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>¿Qué son los mazos de la comunidad?</summary>
+      <div class="answer">
+        <p>Son mazos publicados en la base pública de iCloud que la app consulta al abrir el lobby. Los que se encuentran se añaden al carrusel junto a los 4 mazos incluidos. Si no hay conexión, los mazos incluidos siguen disponibles.</p>
+      </div>
+    </details>
+
+    <div class="group-title" id="privacidad">
+      <span class="num">05</span>
+      <h2>Privacidad y datos</h2>
+    </div>
+
+    <details class="faq">
+      <summary>¿Qué datos recopila la app?</summary>
+      <div class="answer">
+        <p>Ninguno para el desarrollador. No hay cuentas, correo, analítica, publicidad ni SDK de terceros. Los nombres de jugador, votos y mazos solo existen en tu dispositivo y, durante una partida SharePlay, en los dispositivos de los participantes de la llamada.</p>
+        <p>Puedes leer todos los detalles en la <a href="privacy.html">política de privacidad</a>.</p>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary>¿Cómo elimino mis datos?</summary>
+      <div class="answer">
+        <p>Borra tus mazos propios desde el lobby o desinstala la app para eliminar sus datos locales. Si activaste la copia en iCloud, puedes gestionar o borrar esos datos desde los ajustes de iCloud de tu dispositivo.</p>
+      </div>
+    </details>
+
+    <div class="contact" id="contacto">
+      <p class="eyebrow">¿Sigues con dudas?</p>
+      <h2>Escríbenos a EverFolk Studio.</h2>
+      <p>Para incidencias técnicas, sugerencias o cualquier consulta sobre Infiltrado, escribe a <strong><a href="mailto:contact@everfolkstudio.es">contact@everfolkstudio.es</a></strong>. Incluye tu modelo de iPhone, la versión de iOS y una descripción breve de lo que ocurrió; nunca envíes contraseñas ni datos personales sensibles.</p>
+      <p>Para notificaciones de propiedad intelectual o DMCA, escribe a <strong><a href="mailto:copyright@everfolkstudio.es">copyright@everfolkstudio.es</a></strong>.</p>
+      <p>Antes de escribir, revisa la <a href="privacy.html">política de privacidad</a>, los <a href="terms.html">términos de uso</a> y esta guía: la mayoría de dudas de SharePlay y mazos se resuelven en los apartados de arriba.</p>
+    </div>
+  </main>
+
+  <footer class="site wrap">
+    <span>© 2026 EverFolk Studio · Infiltrado</span>
+    <span>
+      <a href="index.html">Inicio</a>
+      <a href="support.html">Soporte</a>
+      <a href="terms.html">Términos</a>
+      <a href="privacy.html">Privacidad</a>
+    </span>
+  </footer>
+</body>
+</html>

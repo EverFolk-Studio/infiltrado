@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F7F3EB">
+  <meta name="description" content="Infiltrado es el juego de palabras secretas e infiltrados para grupos y parejas, en local o con FaceTime y SharePlay. Por EverFolk Studio.">
+  <link rel="canonical" href="https://everfolkstudio.es/infiltrado/">
+  <link rel="icon" type="image/png" href="icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Infiltrado · Juego de palabras secretas">
+  <meta property="og:description" content="Da pistas, descubre al infiltrado y gana la ronda. Juego de mesa para iOS por EverFolk Studio.">
+  <meta property="og:url" content="https://everfolkstudio.es/infiltrado/">
+  <meta property="og:image" content="https://everfolkstudio.es/infiltrado/header-og.png">
+  <title>Infiltrado · Juego de palabras secretas por EverFolk Studio</title>
+  <style>
+    :root {
+      --paper: #F7F3EB;
+      --paper-deep: #EFE7DA;
+      --card: #FFFCF7;
+      --ink: #16161A;
+      --ink-soft: #5F594F;
+      --ink-faint: #8B8376;
+      --crimson: #D63826;
+      --forest: #1E6B4B;
+      --gold: #8A6418;
+      --border: rgba(22, 22, 26, 0.14);
+      --hairline: rgba(22, 22, 26, 0.10);
+      --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 12% -10%, rgba(255, 255, 255, 0.9), transparent 42%),
+        var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 17px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      width: min(100% - 40px, 1060px);
+      margin: 0 auto;
+    }
+
+    header.site { padding: 26px 0 0; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    .seal {
+      display: inline-grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--crimson);
+      color: var(--paper);
+      font-family: var(--serif);
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1;
+      box-shadow: inset 0 0 0 2px rgba(247, 243, 235, 0.22), 0 1px 2px rgba(58, 42, 24, 0.22);
+    }
+
+    .brand-name {
+      font-family: var(--serif);
+      font-weight: 700;
+      font-size: 22px;
+      letter-spacing: -0.01em;
+    }
+
+    nav.links {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    nav.links a {
+      color: var(--ink-soft);
+      text-decoration: none;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    nav.links a:hover { color: var(--ink); }
+
+    nav.links a[aria-current="page"] {
+      color: var(--crimson);
+      background: var(--card);
+      border-color: var(--border);
+    }
+
+    .rule {
+      height: 1px;
+      margin-top: 18px;
+      background: linear-gradient(90deg, var(--ink), var(--ink) 18%, var(--border) 18%, var(--border));
+      opacity: 0.85;
+    }
+
+    a { color: var(--crimson); text-underline-offset: 2px; }
+    a:hover { color: var(--ink); }
+
+    .eyebrow {
+      margin: 0 0 12px;
+      color: var(--crimson);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    /* Hero */
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      align-items: center;
+      gap: 40px;
+      padding: 54px 0 40px;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: var(--serif);
+      font-weight: 700;
+      font-size: clamp(2.6rem, 7vw, 4.2rem);
+      line-height: 1.02;
+      letter-spacing: -0.03em;
+    }
+
+    h1 em {
+      font-style: normal;
+      color: var(--crimson);
+    }
+
+    .lede {
+      margin: 20px 0 0;
+      max-width: 48ch;
+      color: var(--ink-soft);
+      font-size: clamp(1.05rem, 2.4vw, 1.2rem);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 26px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 14.5px;
+      font-weight: 750;
+      text-decoration: none;
+      border: 1px solid transparent;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+
+    .btn-primary {
+      background: var(--crimson);
+      color: var(--paper);
+      box-shadow: 0 8px 18px rgba(214, 56, 38, 0.26);
+    }
+
+    .btn-primary:hover { color: var(--paper); }
+
+    .btn-secondary {
+      background: var(--card);
+      color: var(--ink);
+      border-color: var(--border);
+      box-shadow: 0 6px 16px rgba(58, 42, 24, 0.06);
+    }
+
+    .hero-art {
+      display: flex;
+      justify-content: center;
+      position: relative;
+    }
+
+    .app-icon {
+      width: min(260px, 64vw);
+      height: auto;
+      border-radius: 56px;
+      box-shadow:
+        0 26px 50px rgba(58, 42, 24, 0.22),
+        0 4px 12px rgba(58, 42, 24, 0.12);
+      transform: rotate(3deg);
+    }
+
+    .badge {
+      position: absolute;
+      right: max(8px, calc(50% - 190px));
+      bottom: -8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 14px;
+      box-shadow: 0 10px 24px rgba(58, 42, 24, 0.12);
+      font-size: 13px;
+      font-weight: 750;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transform: rotate(-2deg);
+    }
+
+    .badge .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--forest);
+    }
+
+    /* Features */
+    .features {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin: 10px 0 56px;
+    }
+
+    .feature {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 8px 24px rgba(58, 42, 24, 0.06);
+    }
+
+    .feature .glyph {
+      display: inline-grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: rgba(214, 56, 38, 0.1);
+      color: var(--crimson);
+      font-family: var(--serif);
+      font-size: 19px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .feature.forest .glyph {
+      background: rgba(30, 107, 75, 0.1);
+      color: var(--forest);
+    }
+
+    .feature.gold .glyph {
+      background: rgba(138, 100, 24, 0.12);
+      color: var(--gold);
+    }
+
+    .feature h2 {
+      margin: 0 0 6px;
+      font-family: var(--serif);
+      font-size: 1.28rem;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+
+    .feature p {
+      margin: 0;
+      color: var(--ink-soft);
+      font-size: 14.5px;
+      line-height: 1.55;
+    }
+
+    /* Section headings */
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      margin: 0 0 8px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: clamp(1.7rem, 4.2vw, 2.25rem);
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+    }
+
+    .section-head .num {
+      flex: none;
+      color: var(--crimson);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+    }
+
+    .section-lede {
+      margin: 0 0 22px;
+      max-width: 58ch;
+      color: var(--ink-soft);
+      font-size: 15.5px;
+    }
+
+    /* Screenshots */
+    .showcase { margin-bottom: 56px; }
+
+    .shots {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 16px;
+      align-items: start;
+    }
+
+    figure.shot {
+      margin: 0;
+    }
+
+    figure.shot img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 22px;
+      border: 1px solid var(--border);
+      box-shadow: 0 16px 34px rgba(58, 42, 24, 0.16);
+      background: var(--paper-deep);
+    }
+
+    figure.shot figcaption {
+      margin-top: 10px;
+      text-align: center;
+      color: var(--ink-soft);
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    figure.shot figcaption span {
+      display: block;
+      color: var(--ink-faint);
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    /* How it works */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 56px;
+    }
+
+    .step {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 6px 18px rgba(58, 42, 24, 0.06);
+    }
+
+    .step .n {
+      display: inline-grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(214, 56, 38, 0.1);
+      color: var(--crimson);
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .step strong {
+      display: block;
+      font-family: var(--serif);
+      font-size: 1.06rem;
+      line-height: 1.25;
+      margin-bottom: 4px;
+    }
+
+    .step span {
+      display: block;
+      color: var(--ink-soft);
+      font-size: 13.5px;
+      line-height: 1.48;
+    }
+
+    /* Legal strip */
+    .legal-strip {
+      background: var(--ink);
+      color: var(--paper);
+      border-radius: 24px;
+      padding: 30px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px 32px;
+      flex-wrap: wrap;
+    }
+
+    .legal-strip .eyebrow { color: #FF8A78; margin-bottom: 8px; }
+
+    .legal-strip h2 {
+      margin: 0 0 6px;
+      font-family: var(--serif);
+      font-size: clamp(1.45rem, 3.6vw, 1.85rem);
+      line-height: 1.15;
+    }
+
+    .legal-strip p {
+      margin: 0;
+      color: rgba(247, 243, 235, 0.76);
+      font-size: 15px;
+      max-width: 54ch;
+    }
+
+    .legal-strip a { color: #FFB3A8; }
+
+    .legal-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .legal-links a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(247, 243, 235, 0.22);
+      background: rgba(247, 243, 235, 0.07);
+      color: var(--paper);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .legal-links a:hover {
+      background: rgba(247, 243, 235, 0.14);
+      color: var(--paper);
+    }
+
+    footer.site {
+      margin-top: 26px;
+      padding: 22px 0 40px;
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 20px;
+      flex-wrap: wrap;
+      color: var(--ink-faint);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    footer.site a {
+      color: var(--ink-soft);
+      text-decoration: none;
+      margin-left: 16px;
+    }
+
+    footer.site a:hover { color: var(--crimson); }
+
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; gap: 28px; padding: 36px 0 32px; }
+      .hero-art { justify-content: flex-start; }
+      .app-icon { width: min(200px, 52vw); border-radius: 44px; }
+      .badge { position: static; margin-left: 18px; transform: rotate(-2deg); }
+      .features { grid-template-columns: 1fr; }
+      .shots {
+        grid-template-columns: repeat(5, minmax(190px, 1fr));
+        overflow-x: auto;
+        padding-bottom: 12px;
+        scroll-snap-type: x mandatory;
+      }
+      figure.shot { scroll-snap-align: start; }
+      .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 640px) {
+      body { font-size: 16px; }
+      .wrap { width: min(100% - 30px, 1060px); }
+      nav.links a { padding: 8px 10px; }
+      .steps { grid-template-columns: 1fr; }
+      .legal-strip { padding: 24px 20px; border-radius: 20px; }
+      footer.site a { margin-left: 0; margin-right: 14px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site">
+    <div class="wrap">
+      <div class="topbar">
+        <a class="brand" href="index.html" aria-label="Infiltrado, inicio">
+          <span class="seal" aria-hidden="true">I</span>
+          <span class="brand-name">Infiltrado</span>
+        </a>
+        <nav class="links" aria-label="Navegación principal">
+          <a href="index.html" aria-current="page">Inicio</a>
+          <a href="support.html">Soporte</a>
+          <a href="privacy.html">Privacidad</a>
+          <a href="terms.html">Términos</a>
+        </nav>
+      </div>
+      <div class="rule" aria-hidden="true"></div>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <section class="hero">
+        <div>
+          <p class="eyebrow">EverFolk Studio · Juego para iOS</p>
+          <h1>Da una pista.<br>Descubre al <em>infiltrado</em>.</h1>
+          <p class="lede">Infiltrado es un juego de mesa para grupos y parejas: todos comparten una palabra secreta menos los infiltrados, que deben disimular. Jugad en local pasando el móvil o en llamada con FaceTime y SharePlay.</p>
+          <div class="actions">
+            <a class="btn btn-primary" href="https://everfolkstudio.es/infiltrado/support.html">Cómo se juega</a>
+            <a class="btn btn-secondary" href="mailto:contact@everfolkstudio.es">Contactar con EverFolk Studio</a>
+          </div>
+        </div>
+        <div class="hero-art">
+          <img class="app-icon" src="icon.png" alt="Icono de la app Infiltrado" width="260" height="260">
+          <span class="badge"><span class="dot" aria-hidden="true"></span>Sin cuentas · Sin rastreo</span>
+        </div>
+      </section>
+
+      <section class="features" aria-label="Características principales">
+        <article class="feature">
+          <span class="glyph" aria-hidden="true">3–12</span>
+          <h2>Clásico y Pareja Infiltrada</h2>
+          <p>De 3 a 12 jugadores en modo Clásico o de 2 a 6 parejas en Pareja Infiltrada. Uno o dos infiltrados reciben una palabra parecida… o ninguna, si juegan a ciegas.</p>
+        </article>
+        <article class="feature forest">
+          <span class="glyph" aria-hidden="true">◉</span>
+          <h2>Voz en vivo con SharePlay</h2>
+          <p>Llamad por FaceTime y compartid la actividad de Infiltrado. La voz viaja por la llamada y la app sincroniza cartas, turnos, votos y marcador.</p>
+        </article>
+        <article class="feature gold">
+          <span class="glyph" aria-hidden="true">✦</span>
+          <h2>Modo local y mazos propios</h2>
+          <p>Sin conexión, pasando el móvil. Incluye 4 mazos listos para jugar, creador de mazos propios y mazos de la comunidad vía iCloud.</p>
+        </article>
+      </section>
+
+      <section class="showcase" aria-labelledby="capturas-title">
+        <div class="section-head">
+          <span class="num">01</span>
+          <h2 id="capturas-title">Así se juega</h2>
+        </div>
+        <p class="section-lede">Del lobby al resultado: prepara la mesa, revela tu carta, da pistas, votad y sumad 2 puntos por victoria.</p>
+        <div class="shots">
+          <figure class="shot">
+            <img src="screenshots/lobby.png" alt="Pantalla de lobby de Infiltrado con jugadores, modos y mazos" loading="lazy" width="1206" height="2622">
+            <figcaption>Lobby<span>Mesa, modo y mazo</span></figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="screenshots/reveal.png" alt="Pantalla de revelar carta con el rol y la palabra secreta" loading="lazy" width="1206" height="2622">
+            <figcaption>Revelar carta<span>Tu rol, solo para ti</span></figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="screenshots/speaking.png" alt="Pantalla de turno de palabra con cronómetro de 45 segundos" loading="lazy" width="1206" height="2622">
+            <figcaption>Turnos<span>Pistas en voz alta</span></figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="screenshots/voting.png" alt="Pantalla de votación secreta de Infiltrado" loading="lazy" width="1206" height="2622">
+            <figcaption>Votación<span>Secreta y secuencial</span></figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="screenshots/result.png" alt="Pantalla de resultado de la ronda con marcador" loading="lazy" width="1206" height="2622">
+            <figcaption>Resultado<span>Marcador y revancha</span></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section aria-labelledby="pasos-title" style="margin-bottom: 56px;">
+        <div class="section-head">
+          <span class="num">02</span>
+          <h2 id="pasos-title">Cuatro pasos por ronda</h2>
+        </div>
+        <p class="section-lede">Cada ronda es rápida: una pista por jugador, una votación y dos puntos para el lado ganador.</p>
+        <div class="steps">
+          <div class="step">
+            <span class="n" aria-hidden="true">1</span>
+            <strong>Preparad la mesa</strong>
+            <span>Añadid jugadores o parejas, elegid Clásico o Pareja Infiltrada y escoged un mazo.</span>
+          </div>
+          <div class="step">
+            <span class="n" aria-hidden="true">2</span>
+            <strong>Revelad la carta</strong>
+            <span>Cada persona mantiene pulsada su carta para ver su rol y su palabra. Al soltar se oculta.</span>
+          </div>
+          <div class="step">
+            <span class="n" aria-hidden="true">3</span>
+            <strong>Dad pistas</strong>
+            <span>45 segundos por turno para hablar en voz alta sin decir la palabra directamente.</span>
+          </div>
+          <div class="step">
+            <span class="n" aria-hidden="true">4</span>
+            <strong>Votad y sumad</strong>
+            <span>Si cae un infiltrado ganan los inocentes; si cae un inocente, ganan los infiltrados. 2 puntos.</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="legal-strip" aria-labelledby="legal-title">
+        <div>
+          <p class="eyebrow">Transparencia</p>
+          <h2 id="legal-title">Sin cuentas, sin rastreo y con contacto directo.</h2>
+          <p>Infiltrado está publicado por EverFolk Studio. Consulta cómo cuidamos tus datos, las condiciones de uso o escríbenos a <a href="mailto:contact@everfolkstudio.es">contact@everfolkstudio.es</a>.</p>
+        </div>
+        <div class="legal-links">
+          <a href="privacy.html">Política de Privacidad</a>
+          <a href="terms.html">Términos de Uso</a>
+          <a href="support.html">Soporte</a>
+          <a href="mailto:contact@everfolkstudio.es">Contacto</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site wrap">
+    <span>© 2026 EverFolk Studio · Infiltrado</span>
+    <span>
+      <a href="privacy.html">Privacidad</a>
+      <a href="terms.html">Términos</a>
+      <a href="support.html">Soporte</a>
+      <a href="mailto:contact@everfolkstudio.es">Contacto</a>
+    </span>
+  </footer>
+</body>
+</html>
