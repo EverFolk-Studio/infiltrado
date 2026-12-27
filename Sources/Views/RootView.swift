@@ -1,7 +1,9 @@
 import SwiftUI
 
 struct RootView: View {
-    @State private var engine = GameEngine()
+    @State private var dependencies = AppDependencies()
+
+    private var engine: GameEngine { dependencies.engine }
 
     var body: some View {
         NavigationStack {
@@ -20,6 +22,7 @@ struct RootView: View {
             .animation(.snappy(duration: 0.36), value: engine.phase)
             .toolbar(.hidden, for: .navigationBar)
         }
+        .environment(dependencies)
         .tint(TabletopTheme.crimson)
         .task { @MainActor in
             await runPreviewHarnessIfNeeded()
@@ -64,7 +67,12 @@ struct RootView: View {
     private var phaseContent: some View {
         switch engine.phase {
         case .lobby:
-            LobbyView(engine: engine)
+            LobbyView(
+                engine: engine,
+                cloudKit: dependencies.cloudKit,
+                customDeckStore: dependencies.customDeckStore,
+                analytics: dependencies.analytics
+            )
         case .reveal:
             RevealCardView(engine: engine)
         case .speaking:
@@ -72,7 +80,7 @@ struct RootView: View {
         case .voting:
             VotingView(engine: engine)
         case .result:
-            ResultView(engine: engine)
+            ResultView(engine: engine, reviewPromptService: dependencies.reviewPrompt)
         }
     }
 }

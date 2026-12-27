@@ -52,15 +52,24 @@ final class GameEngine {
 
     // MARK: Turn timer
 
-    var isTimerEnabled = true
-    private(set) var turnDurationSeconds = 45
-    private(set) var turnTimeRemaining = 45
-    @ObservationIgnored private var timerTask: Task<Void, Never>?
+    var isTimerEnabled: Bool {
+        get { turnTimer.isTimerEnabled }
+        set { turnTimer.isTimerEnabled = newValue }
+    }
+    var turnDurationSeconds: Int {
+        get { turnTimer.turnDurationSeconds }
+        set { turnTimer.turnDurationSeconds = newValue }
+    }
+    var turnTimeRemaining: Int {
+        get { turnTimer.turnTimeRemaining }
+        set { turnTimer.turnTimeRemaining = newValue }
+    }
 
     // MARK: SharePlay
 
     @ObservationIgnored let sharePlay: SharePlayService
     @ObservationIgnored let cloudKit: CloudKitDeckService
+    @ObservationIgnored let turnTimer: TurnTimerController
 
     @ObservationIgnored private var lastWordPairID: UUID?
     @ObservationIgnored private var revision = 0
@@ -87,9 +96,10 @@ final class GameEngine {
         self.players = roster.players
         self.couples = roster.couples
         self.mode = .classic
+        self.turnTimer = TurnTimerController()
         let resolvedTurnDuration = max(turnDurationSeconds, 1)
-        self.turnDurationSeconds = resolvedTurnDuration
-        self.turnTimeRemaining = resolvedTurnDuration
+        self.turnTimer.turnDurationSeconds = resolvedTurnDuration
+        self.turnTimer.turnTimeRemaining = resolvedTurnDuration
         self.analytics = analytics
         self.customDeckStore = customDeckStore
 
@@ -586,58 +596,35 @@ final class GameEngine {
         }
 
         let deck = selectedDeck
-        let deckPairIds = Set(deck.pairs.map(\.id))
-        usedPairIds.formIntersection(deckPairIds)
-        var availablePairs = deck.pairs.filter { !usedPairIds.contains($0.id) }
-        if availablePairs.isEmpty {
-            usedPairIds.removeAll()
-            availablePairs = deck.pairs
-        }
-        let pool = availablePairs.count > 1 ? availablePairs.filter { $0.id != lastWordPairID } : availablePairs
-        guard let pair = (pool.isEmpty ? availablePairs : pool).randomElement() else {
+        guard let picked = RoundStateMachine.pickWordPair(
+            from: deck,
+            usedPairIds: usedPairIds,
+            lastWordPairID: lastWordPairID
+        ) else {
             validationMessage = "Este mazo todavía no tiene parejas de palabras."
             return false
         }
+        let pair = picked.pair
 
-        let isBlindMode = impostorClueMode == .blind
-        let shuffledPlayers = players.shuffled()
-        var newAssignments: [RoleAssignment] = []
-
-        switch mode {
-        case .classic:
-            let impostorIds = Set(shuffledPlayers.shuffled().prefix(effectiveImpostorCount).map(\.id))
-            newAssignments = shuffledPlayers.map { player in
-                let isImpostor = impostorIds.contains(player.id)
-                return RoleAssignment(
-                    playerId: player.id,
-                    isImpostor: isImpostor,
-                    word: isImpostor ? (isBlindMode ? "" : pair.impostorWord) : pair.civilianWord,
-                    partnerName: nil,
-                    isBlind: isImpostor && isBlindMode
-                )
-            }
-        case .couples:
-            guard couplesAreValid, let infiltratedCouple = couples.randomElement() else {
-                validationMessage = "Empareja a todos los jugadores antes de repartir."
-                return false
-            }
-            newAssignments = shuffledPlayers.map { player in
-                let isImpostor = player.coupleId == infiltratedCouple.id
-                return RoleAssignment(
-                    playerId: player.id,
-                    isImpostor: isImpostor,
-                    word: isImpostor ? (isBlindMode ? "" : pair.impostorWord) : pair.civilianWord,
-                    partnerName: partner(of: player)?.name,
-                    isBlind: isImpostor && isBlindMode
-                )
-            }
+        guard let newAssignments = RoundStateMachine.dealAssignments(
+            mode: mode,
+            impostorClueMode: impostorClueMode,
+            effectiveImpostorCount: effectiveImpostorCount,
+            players: players,
+            couples: couples,
+            couplesAreValid: couplesAreValid,
+            pair: pair,
+            partnerNameLookup: { [weak self] player in self?.partner(of: player)?.name }
+        ) else {
+            validationMessage = "Empareja a todos los jugadores antes de repartir."
+            return false
         }
 
         stopTimer()
         assignments = newAssignments
         roundWordPair = pair
         lastWordPairID = pair.id
-        usedPairIds.insert(pair.id)
+        usedPairIds = picked.updatedUsedPairIds
         currentRevealIndex = 0
         currentSpeakerIndex = 0
         currentVoterIndex = 0
@@ -771,47 +758,21 @@ final class GameEngine {
 
     private func resolveVoting() {
         stopTimer()
-        let targets = tallyTargets()
-        let counts = Dictionary(grouping: votes, by: \.targetId).mapValues(\.count)
-        let maxVotes = counts.values.max() ?? 0
-        let leaders = targets.filter { (counts[$0.id] ?? 0) == maxVotes && maxVotes > 0 }
-        guard let eliminated = leaders.first else {
+        guard let resolution = RoundStateMachine.resolveVoting(
+            targets: tallyTargets(),
+            assignments: assignments,
+            votes: votes,
+            pointsForWin: Self.pointsForWin
+        ) else {
             phase = .result
             return
         }
 
-        let eliminatedIds = eliminated.memberIds
-        let eliminatedAssignments = assignments.filter { eliminatedIds.contains($0.playerId) }
-        let wasInfiltrator = !eliminatedAssignments.isEmpty && eliminatedAssignments.allSatisfy(\.isImpostor)
-        let winner: GameFaction = wasInfiltrator ? .innocents : .infiltrators
-        let scoringPlayerIds = assignments
-            .filter { wasInfiltrator ? !$0.isImpostor : $0.isImpostor }
-            .map(\.playerId)
-        let scoringSet = Set(scoringPlayerIds)
-
-        for index in players.indices where scoringSet.contains(players[index].id) {
+        for index in players.indices where resolution.scoringSet.contains(players[index].id) {
             players[index].score += Self.pointsForWin
         }
 
-        let unsorted = targets.map { target in
-            VoteTally(targetId: target.id, targetName: target.title, votes: counts[target.id] ?? 0)
-        }
-        let tallies = unsorted.enumerated()
-            .sorted { lhs, rhs in
-                lhs.element.votes == rhs.element.votes ? lhs.offset < rhs.offset : lhs.element.votes > rhs.element.votes
-            }
-            .map(\.element)
-
-        roundOutcome = RoundOutcome(
-            eliminatedTargetId: eliminated.id,
-            eliminatedPlayerIds: eliminatedIds,
-            targetWasInfiltrator: wasInfiltrator,
-            winner: winner,
-            pointsAwarded: Self.pointsForWin,
-            scoringPlayerIds: scoringPlayerIds,
-            tallies: tallies,
-            wasTie: leaders.count > 1
-        )
+        roundOutcome = resolution.outcome
         analytics.track(.roundCompleted, metadata: ["roundNumber": "\(roundNumber)"])
         phase = .result
     }
@@ -819,28 +780,17 @@ final class GameEngine {
     // MARK: Turn timer
 
     private func resetTurnTimer() {
-        stopTimer()
-        turnTimeRemaining = turnDurationSeconds
+        turnTimer.reset()
         startTimer()
     }
 
     private func startTimer() {
-        stopTimer()
         guard isTimerEnabled, phase == .speaking, turnTimeRemaining > 0 else { return }
-        timerTask = Task { @MainActor [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(1))
-                guard !Task.isCancelled, let self else { break }
-                guard self.phase == .speaking, self.isTimerEnabled, self.turnTimeRemaining > 0 else { break }
-                self.turnTimeRemaining -= 1
-                if self.turnTimeRemaining == 0 { break }
-            }
-        }
+        turnTimer.start()
     }
 
     private func stopTimer() {
-        timerTask?.cancel()
-        timerTask = nil
+        turnTimer.stop()
     }
 
     // MARK: SharePlay sync

@@ -7,9 +7,10 @@ struct ResultView: View {
     @Environment(\.requestReview) private var requestReview
     @State private var reviewPromptService = ReviewPromptService()
 
-    init(engine: GameEngine) {
+    init(engine: GameEngine, reviewPromptService: ReviewPromptService? = nil) {
         self.engine = engine
         _viewModel = State(initialValue: ResultViewModel(engine: engine))
+        _reviewPromptService = State(initialValue: reviewPromptService ?? ReviewPromptService())
     }
 
     var body: some View {
