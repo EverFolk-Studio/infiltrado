@@ -160,12 +160,6 @@ struct SpeakingRoundView: View {
 
     // MARK: Speaker card
 
-    private var timerColor: Color {
-        if viewModel.isTimeUp { return TabletopTheme.crimson }
-        if viewModel.timerProgress <= 0.25 { return TabletopTheme.gold }
-        return TabletopTheme.forest
-    }
-
     private var speakerCard: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top, spacing: 12) {
@@ -178,25 +172,13 @@ struct SpeakingRoundView: View {
                 Spacer(minLength: 8)
 
                 if viewModel.showTimer {
-                    timerRing
+                    SpeakingTimerBadge(viewModel: viewModel, style: .ring)
                 }
             }
 
             if let speaker = viewModel.currentSpeaker {
                 HStack(alignment: .center, spacing: 16) {
-                    ZStack {
-                        Circle()
-                            .fill(AvatarTone.forName(speaker.name).background)
-                            .frame(width: 94, height: 94)
-                        Circle()
-                            .strokeBorder(
-                                viewModel.isTimeUp ? TabletopTheme.crimson : TabletopTheme.ink.opacity(0.16),
-                                lineWidth: viewModel.isTimeUp ? 2.5 : 1.5
-                            )
-                            .frame(width: 94, height: 94)
-                        AvatarView(name: speaker.name, size: 82)
-                    }
-                    .accessibilityHidden(true)
+                    SpeakingSpeakerAvatar(viewModel: viewModel, speaker: speaker)
 
                     VStack(alignment: .leading, spacing: 5) {
                         if viewModel.isCouplesMode, let coupleName = viewModel.currentCoupleName {
@@ -250,65 +232,12 @@ struct SpeakingRoundView: View {
             }
 
             if viewModel.showTimer {
-                timerBar
+                SpeakingTimerBadge(viewModel: viewModel, style: .bar)
             }
 
-            if viewModel.isTimeUp {
-                HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: "hourglass.bottomhalf.filled")
-                        .font(.tabletopLabel(12, weight: .bold))
-                    Text("Tiempo agotado. Da tu pista y pasa el turno.")
-                        .font(.tabletopBody(13, weight: .semibold))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .foregroundStyle(TabletopTheme.crimsonText)
-                .padding(10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(TabletopTheme.crimsonSoft))
-                .transition(.opacity.combined(with: .move(edge: .top)))
-            }
+            SpeakingTimeUpNotice(viewModel: viewModel)
         }
         .tactileCard(padding: 18, cornerRadius: 22, fill: TabletopTheme.cardRaised, elevation: 1.05)
-        .animation(.snappy(duration: 0.25), value: viewModel.isTimeUp)
-    }
-
-    private var timerRing: some View {
-        ZStack {
-            Circle()
-                .stroke(TabletopTheme.hairline, lineWidth: 6)
-            Circle()
-                .trim(from: 0, to: viewModel.timerProgress)
-                .stroke(timerColor, style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .animation(.linear(duration: 0.3), value: viewModel.timerProgress)
-            VStack(spacing: -1) {
-                Text(viewModel.formattedTime)
-                    .font(.tabletopDisplay(19, weight: .bold))
-                    .monospacedDigit()
-                    .foregroundStyle(viewModel.isTimeUp ? TabletopTheme.crimsonText : TabletopTheme.ink)
-                Text("REST")
-                    .font(.tabletopLabel(8, weight: .bold))
-                    .tracking(1.0)
-                    .foregroundStyle(TabletopTheme.inkFaint)
-            }
-        }
-        .frame(width: 76, height: 76)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(viewModel.isTimeUp ? "Tiempo agotado" : "Tiempo restante \(viewModel.timeRemaining) segundos")
-    }
-
-    private var timerBar: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule(style: .continuous)
-                    .fill(TabletopTheme.hairline)
-                Capsule(style: .continuous)
-                    .fill(timerColor)
-                    .frame(width: max(proxy.size.width * viewModel.timerProgress, viewModel.timeRemaining > 0 ? 6 : 0))
-            }
-        }
-        .frame(height: 6)
-        .animation(.linear(duration: 0.3), value: viewModel.timerProgress)
     }
 
     // MARK: Clue card
@@ -393,5 +322,122 @@ struct SpeakingRoundView: View {
             .ignoresSafeArea()
         }
         .animation(.snappy(duration: 0.25), value: viewModel.isLastSpeaker)
+    }
+}
+
+// MARK: - Timer isolation
+
+/// Countdown UI isolated in its own view so 1-second timer updates only invalidate this badge,
+/// not the full speaking round hierarchy.
+private struct SpeakingTimerBadge: View {
+    enum Style {
+        case ring
+        case bar
+    }
+
+    let viewModel: SpeakingViewModel
+    let style: Style
+
+    private var color: Color {
+        if viewModel.isTimeUp { return TabletopTheme.crimson }
+        if viewModel.timerProgress <= 0.25 { return TabletopTheme.gold }
+        return TabletopTheme.forest
+    }
+
+    var body: some View {
+        switch style {
+        case .ring:
+            ring
+        case .bar:
+            bar
+        }
+    }
+
+    private var ring: some View {
+        ZStack {
+            Circle()
+                .stroke(TabletopTheme.hairline, lineWidth: 6)
+            Circle()
+                .trim(from: 0, to: viewModel.timerProgress)
+                .stroke(color, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .animation(.linear(duration: 0.3), value: viewModel.timerProgress)
+            VStack(spacing: -1) {
+                Text(viewModel.formattedTime)
+                    .font(.tabletopDisplay(19, weight: .bold))
+                    .monospacedDigit()
+                    .foregroundStyle(viewModel.isTimeUp ? TabletopTheme.crimsonText : TabletopTheme.ink)
+                Text("REST")
+                    .font(.tabletopLabel(8, weight: .bold))
+                    .tracking(1.0)
+                    .foregroundStyle(TabletopTheme.inkFaint)
+            }
+        }
+        .frame(width: 76, height: 76)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(viewModel.isTimeUp ? "Tiempo agotado" : "Tiempo restante \(viewModel.timeRemaining) segundos")
+    }
+
+    private var bar: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule(style: .continuous)
+                    .fill(TabletopTheme.hairline)
+                Capsule(style: .continuous)
+                    .fill(color)
+                    .frame(width: max(proxy.size.width * viewModel.timerProgress, viewModel.timeRemaining > 0 ? 6 : 0))
+            }
+        }
+        .frame(height: 6)
+        .animation(.linear(duration: 0.3), value: viewModel.timerProgress)
+    }
+}
+
+/// Keeps the time-up avatar ring in its own subview so the parent never observes timer ticks.
+private struct SpeakingSpeakerAvatar: View {
+    let viewModel: SpeakingViewModel
+    let speaker: Player
+
+    var body: some View {
+        let isTimeUp = viewModel.isTimeUp
+        ZStack {
+            Circle()
+                .fill(AvatarTone.forName(speaker.name).background)
+                .frame(width: 94, height: 94)
+            Circle()
+                .strokeBorder(
+                    isTimeUp ? TabletopTheme.crimson : TabletopTheme.ink.opacity(0.16),
+                    lineWidth: isTimeUp ? 2.5 : 1.5
+                )
+                .frame(width: 94, height: 94)
+            AvatarView(name: speaker.name, size: 82)
+        }
+        .accessibilityHidden(true)
+        .animation(.snappy(duration: 0.25), value: isTimeUp)
+    }
+}
+
+/// Shows the time-up message without making the parent view track the per-second countdown.
+private struct SpeakingTimeUpNotice: View {
+    let viewModel: SpeakingViewModel
+
+    var body: some View {
+        Group {
+            if viewModel.isTimeUp {
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: "hourglass.bottomhalf.filled")
+                        .font(.tabletopLabel(12, weight: .bold))
+                    Text("Tiempo agotado. Da tu pista y pasa el turno.")
+                        .font(.tabletopBody(13, weight: .semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .foregroundStyle(TabletopTheme.crimsonText)
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(TabletopTheme.crimsonSoft))
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .animation(.snappy(duration: 0.25), value: viewModel.isTimeUp)
     }
 }

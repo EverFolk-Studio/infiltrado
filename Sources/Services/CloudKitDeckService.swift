@@ -19,6 +19,14 @@ final class CloudKitDeckService {
     static let recordType = "CommunityDeck"
     static let customRecordType = "CustomDeck"
     static let payloadField = "payload"
+    static let communityPageSize = 50
+    static let maxCommunityPages = 10
+
+    /// One page of community decks returned by the test seam, plus whether another cursor page exists.
+    struct CommunityDeckPage {
+        let decks: [WordDeck]
+        let hasMore: Bool
+    }
 
     private(set) var communityDecks: [WordDeck] = []
     private(set) var state: LoadState = .idle
@@ -29,41 +37,44 @@ final class CloudKitDeckService {
     @ObservationIgnored private let saveHandler: (@MainActor (WordDeck) async -> Bool)?
     /// Test seam: lets unit tests exercise the delete path without a real iCloud account.
     @ObservationIgnored private let deleteHandler: (@MainActor (String) async -> Bool)?
+    /// Test seam: lets unit tests exercise cursor pagination without real iCloud.
+    /// Receives the zero-based page index and returns that page plus whether more pages remain.
+    @ObservationIgnored private let fetchPageHandler: (@MainActor (Int) async throws -> CommunityDeckPage)?
 
     init(
         containerIdentifier: String? = nil,
         saveHandler: (@MainActor (WordDeck) async -> Bool)? = nil,
-        deleteHandler: (@MainActor (String) async -> Bool)? = nil
+        deleteHandler: (@MainActor (String) async -> Bool)? = nil,
+        fetchPageHandler: (@MainActor (Int) async throws -> CommunityDeckPage)? = nil
     ) {
         self.containerIdentifier = containerIdentifier
         self.saveHandler = saveHandler
         self.deleteHandler = deleteHandler
+        self.fetchPageHandler = fetchPageHandler
     }
 
     @discardableResult
     func fetchCommunityDecks() async -> [WordDeck] {
         state = .loading
         do {
-            let container = resolvedContainer()
-            let accountStatus = try await container.accountStatus()
+            var collected: [WordDeck]
 
-            guard accountStatus == .available else {
-                let reason = Self.message(for: accountStatus)
-                state = .unavailable(reason)
-                return communityDecks
-            }
+            if let fetchPageHandler {
+                collected = try await fetchCommunityDecksViaTestSeam(fetchPageHandler)
+            } else {
+                let container = resolvedContainer()
+                let accountStatus = try await container.accountStatus()
 
-            let query = CKQuery(recordType: Self.recordType, predicate: NSPredicate(value: true))
-            let response = try await container.publicCloudDatabase.records(matching: query, resultsLimit: 50)
-
-            var decoded: [WordDeck] = []
-            for (_, result) in response.matchResults {
-                if case .success(let record) = result, let deck = Self.decode(record) {
-                    decoded.append(deck)
+                guard accountStatus == .available else {
+                    let reason = Self.message(for: accountStatus)
+                    state = .unavailable(reason)
+                    return communityDecks
                 }
+
+                collected = try await fetchAllCommunityDeckPages(from: container.publicCloudDatabase)
             }
 
-            let unique = Dictionary(grouping: decoded, by: \.id).compactMap { $0.value.first }
+            let unique = Dictionary(grouping: collected, by: \.id).compactMap { $0.value.first }
             communityDecks = unique.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
             state = .loaded(communityDecks.count)
             return communityDecks
@@ -71,6 +82,58 @@ final class CloudKitDeckService {
             state = .unavailable("Mazos de la comunidad no disponibles. Se usan los mazos incluidos.")
             return communityDecks
         }
+    }
+
+    private func fetchCommunityDecksViaTestSeam(
+        _ handler: @MainActor (Int) async throws -> CommunityDeckPage
+    ) async throws -> [WordDeck] {
+        var collected: [WordDeck] = []
+        for pageIndex in 0..<Self.maxCommunityPages {
+            let page = try await handler(pageIndex)
+            collected.append(contentsOf: page.decks)
+            guard page.hasMore else { break }
+        }
+        return collected
+    }
+
+    private func fetchAllCommunityDeckPages(from database: CKDatabase) async throws -> [WordDeck] {
+        let query = CKQuery(recordType: Self.recordType, predicate: NSPredicate(value: true))
+        var collected: [WordDeck] = []
+        var cursor: CKQueryOperation.Cursor?
+
+        for pageIndex in 0..<Self.maxCommunityPages {
+            let matchResults: [(CKRecord.ID, Result<CKRecord, any Error>)]
+            let nextCursor: CKQueryOperation.Cursor?
+
+            if let currentCursor = cursor {
+                let response = try await database.records(
+                    continuingMatchFrom: currentCursor,
+                    desiredKeys: [Self.payloadField],
+                    resultsLimit: Self.communityPageSize
+                )
+                matchResults = response.matchResults
+                nextCursor = response.queryCursor
+            } else {
+                let response = try await database.records(
+                    matching: query,
+                    inZoneWith: nil,
+                    desiredKeys: [Self.payloadField],
+                    resultsLimit: Self.communityPageSize
+                )
+                matchResults = response.matchResults
+                nextCursor = response.queryCursor
+            }
+
+            for (_, result) in matchResults {
+                if case .success(let record) = result, let deck = Self.decode(record) {
+                    collected.append(deck)
+                }
+            }
+
+            guard pageIndex < Self.maxCommunityPages - 1, let nextCursor else { break }
+            cursor = nextCursor
+        }
+        return collected
     }
 
     /// Best-effort upload of a custom deck to the user's private iCloud database.

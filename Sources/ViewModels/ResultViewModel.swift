@@ -8,6 +8,10 @@ final class ResultViewModel {
 
     private(set) var isRevealed = false
     @ObservationIgnored private var didScheduleReveal = false
+    /// Cached sorted scoreboard, invalidated only when the roster/scores change.
+    @ObservationIgnored private var scoreboardCache: (players: [Player], sorted: [Player])?
+    /// Cached O(1) lookup for players who scored in the current round outcome.
+    @ObservationIgnored private var scoringIDsCache: (outcome: RoundOutcome?, ids: Set<UUID>) = (nil, [])
 
     init(engine: GameEngine) {
         self.engine = engine
@@ -102,12 +106,28 @@ final class ResultViewModel {
     }
 
     var scoreboard: [Player] {
-        engine.players.sorted { lhs, rhs in
+        let players = engine.players
+        if let cache = scoreboardCache, cache.players == players {
+            return cache.sorted
+        }
+        let sorted = players.sorted { lhs, rhs in
             if lhs.score == rhs.score {
                 return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
             }
             return lhs.score > rhs.score
         }
+        scoreboardCache = (players, sorted)
+        return sorted
+    }
+
+    private var scoredPlayerIDs: Set<UUID> {
+        let currentOutcome = outcome
+        if scoringIDsCache.outcome == currentOutcome {
+            return scoringIDsCache.ids
+        }
+        let ids = Set(currentOutcome?.scoringPlayerIds ?? [])
+        scoringIDsCache = (currentOutcome, ids)
+        return ids
     }
 
     var hasAccumulatedScores: Bool {
@@ -116,7 +136,7 @@ final class ResultViewModel {
 
     func didScore(_ player: Player) -> Bool {
         guard player.score > 0 else { return false }
-        return outcome?.scoringPlayerIds.contains(player.id) ?? false
+        return scoredPlayerIDs.contains(player.id)
     }
 
     func coupleName(for player: Player) -> String? {

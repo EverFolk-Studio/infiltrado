@@ -10,8 +10,49 @@ final class VotingViewModel {
     private(set) var selectionPulse = 0
     private(set) var confirmationPulse = 0
 
+    /// Cached candidate list and O(1) ID set, invalidated only when the voter or table changes.
+    @ObservationIgnored private var candidatesCache: CandidateCache?
+
+    private struct CandidateCache {
+        let voterID: UUID?
+        let voterIndex: Int
+        let mode: GameMode
+        let players: [Player]
+        let couples: [CouplePair]
+        let targets: [VoteTarget]
+        let ids: Set<UUID>
+    }
+
     init(engine: GameEngine) {
         self.engine = engine
+    }
+
+    private func resolvedCandidateCache() -> CandidateCache {
+        let voter = engine.currentVoter
+        let voterIndex = engine.currentVoterIndex
+        let mode = engine.mode
+        let players = engine.players
+        let couples = engine.couples
+        if let cache = candidatesCache,
+           cache.voterID == voter?.id,
+           cache.voterIndex == voterIndex,
+           cache.mode == mode,
+           cache.players == players,
+           cache.couples == couples {
+            return cache
+        }
+        let targets = engine.currentVoteTargets
+        let cache = CandidateCache(
+            voterID: voter?.id,
+            voterIndex: voterIndex,
+            mode: mode,
+            players: players,
+            couples: couples,
+            targets: targets,
+            ids: Set(targets.map(\.id))
+        )
+        candidatesCache = cache
+        return cache
     }
 
     // MARK: Derived state
@@ -25,7 +66,7 @@ final class VotingViewModel {
     }
 
     var candidates: [VoteTarget] {
-        engine.currentVoteTargets
+        resolvedCandidateCache().targets
     }
 
     var voterNumber: Int {
@@ -59,13 +100,13 @@ final class VotingViewModel {
 
     var hasSelection: Bool {
         guard let selectedTargetId else { return false }
-        return candidates.contains(where: { $0.id == selectedTargetId })
+        return resolvedCandidateCache().ids.contains(selectedTargetId)
     }
 
     // MARK: Actions
 
     func select(_ candidate: VoteTarget) {
-        guard candidates.contains(where: { $0.id == candidate.id }) else { return }
+        guard resolvedCandidateCache().ids.contains(candidate.id) else { return }
         selectedTargetId = candidate.id
         selectionPulse += 1
     }
@@ -73,7 +114,7 @@ final class VotingViewModel {
     @discardableResult
     func confirmVote() -> Bool {
         guard let selectedTargetId,
-              candidates.contains(where: { $0.id == selectedTargetId })
+              resolvedCandidateCache().ids.contains(selectedTargetId)
         else {
             return false
         }

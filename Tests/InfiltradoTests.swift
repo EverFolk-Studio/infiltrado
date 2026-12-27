@@ -471,7 +471,7 @@ struct InfiltradoTests {
     }
 
     @Test("Los mazos propios se guardan en disco y sobreviven al reinicio")
-    func customDeckStorePersistsLocally() throws {
+    func customDeckStorePersistsLocally() async throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("infiltrado-tests-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -483,14 +483,106 @@ struct InfiltradoTests {
         let deck = try makeSampleCustomDeck()
         #expect(store.add(deck))
         #expect(store.decks == [deck])
+        await store.flushPendingWrites()
         #expect(FileManager.default.fileExists(atPath: fileURL.path))
 
         let reloaded = CustomDeckStore(fileURL: fileURL)
         #expect(reloaded.decks == [deck])
 
         #expect(reloaded.remove(id: deck.id))
+        await reloaded.flushPendingWrites()
         let emptyReload = CustomDeckStore(fileURL: fileURL)
         #expect(emptyReload.decks.isEmpty)
+    }
+
+    @Test("CloudKitDeckService pagina por cursor hasta agotar páginas y deduplica por id")
+    func cloudKitCommunityDecksPaginateByCursor() async throws {
+        var requestedPages: [Int] = []
+        let pages: [[WordDeck]] = [
+            [WordDeck(id: "community.c", title: "Cocina", subtitle: "", iconName: "fork.knife", pairs: [WordPair(civilianWord: "Pan", impostorWord: "Bollo", hint: "Horno")])],
+            [WordDeck(id: "community.a", title: "Aula", subtitle: "", iconName: "book.fill", pairs: [WordPair(civilianWord: "Libro", impostorWord: "Cuaderno", hint: "Papel")])],
+            [WordDeck(id: "community.b", title: "Barco", subtitle: "", iconName: "sailboat.fill", pairs: [WordPair(civilianWord: "Timón", impostorWord: "Volante", hint: "Dirección")]),
+             WordDeck(id: "community.a", title: "Aula", subtitle: "", iconName: "book.fill", pairs: [WordPair(civilianWord: "Libro", impostorWord: "Cuaderno", hint: "Papel")])]
+        ]
+        let service = CloudKitDeckService(fetchPageHandler: { pageIndex in
+            requestedPages.append(pageIndex)
+            let decks = pages[pageIndex]
+            return CloudKitDeckService.CommunityDeckPage(decks: decks, hasMore: pageIndex < pages.count - 1)
+        })
+
+        let decks = await service.fetchCommunityDecks()
+        #expect(requestedPages == [0, 1, 2])
+        #expect(decks.map(\.id) == ["community.a", "community.b", "community.c"])
+        #expect(service.state == .loaded(3))
+    }
+
+    @Test("CloudKitDeckService respeta el tope de páginas para no truncar ni desbordar")
+    func cloudKitCommunityDecksStopsAtPageCap() async throws {
+        var requestedPages: [Int] = []
+        let service = CloudKitDeckService(fetchPageHandler: { pageIndex in
+            requestedPages.append(pageIndex)
+            let deck = WordDeck(
+                id: "community.page.\(pageIndex)",
+                title: "Página \(pageIndex)",
+                subtitle: "",
+                iconName: "square.grid.2x2.fill",
+                pairs: [WordPair(civilianWord: "Uno", impostorWord: "Dos", hint: "Número")]
+            )
+            return CloudKitDeckService.CommunityDeckPage(decks: [deck], hasMore: true)
+        })
+
+        let decks = await service.fetchCommunityDecks()
+        #expect(requestedPages.count == CloudKitDeckService.maxCommunityPages)
+        #expect(requestedPages.first == 0)
+        #expect(requestedPages.last == CloudKitDeckService.maxCommunityPages - 1)
+        #expect(decks.count == CloudKitDeckService.maxCommunityPages)
+        #expect(service.state == .loaded(CloudKitDeckService.maxCommunityPages))
+    }
+
+    @Test("CloudKitDeckService marca no disponible si la paginación falla")
+    func cloudKitCommunityDecksFailureIsSoft() async throws {
+        struct PaginationFailure: Error {}
+        let service = CloudKitDeckService(fetchPageHandler: { _ in
+            throw PaginationFailure()
+        })
+        let decks = await service.fetchCommunityDecks()
+        #expect(decks.isEmpty)
+        guard case .unavailable = service.state else {
+            Issue.record("Se esperaba estado .unavailable tras un fallo de paginación.")
+            return
+        }
+    }
+
+    @Test("CustomDeckStore coalesce escrituras y conserva el orden de los mazos")
+    func customDeckStoreFlushCoalescesWrites() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("infiltrado-tests-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let fileURL = directory.appendingPathComponent("custom-decks.json")
+
+        let store = CustomDeckStore(fileURL: fileURL)
+        let deck = try makeSampleCustomDeck()
+        var second = deck
+        second = WordDeck(
+            id: "custom.segundo",
+            title: "Segundo",
+            subtitle: "",
+            iconName: "square.and.pencil",
+            pairs: deck.pairs
+        )
+
+        #expect(store.add(deck))
+        #expect(store.add(second))
+        #expect(store.decks == [deck, second])
+
+        await store.flushPendingWrites()
+        let reloaded = CustomDeckStore(fileURL: fileURL)
+        #expect(reloaded.decks == [deck, second])
+
+        #expect(store.remove(id: deck.id))
+        await store.flushPendingWrites()
+        let afterRemove = CustomDeckStore(fileURL: fileURL)
+        #expect(afterRemove.decks == [second])
     }
 
     @Test("CloudKitDeckService guarda en iCloud cuando está disponible y falla en silencio si no")
@@ -553,6 +645,7 @@ struct InfiltradoTests {
         #expect(synced == [deck])
         #expect(cloudKit.state == .idle)
 
+        await store.flushPendingWrites()
         let reloaded = CustomDeckStore(fileURL: fileURL)
         #expect(reloaded.decks == [deck])
 
@@ -561,6 +654,7 @@ struct InfiltradoTests {
         #expect(engine.selectedDeckID == WordDeck.builtInDecks[0].id)
         #expect(store.decks.isEmpty)
 
+        await store.flushPendingWrites()
         let afterDelete = CustomDeckStore(fileURL: fileURL)
         #expect(afterDelete.decks.isEmpty)
     }

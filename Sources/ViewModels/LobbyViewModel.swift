@@ -21,6 +21,8 @@ final class LobbyViewModel {
 
     @ObservationIgnored private var didLoadCommunityDecks = false
     @ObservationIgnored private let userDefaults: UserDefaults
+    /// Cache for `visibleDecks`; recomputed only when decks or hidden community IDs change.
+    @ObservationIgnored private var visibleDecksCache: (source: [WordDeck], hidden: Set<String>, decks: [WordDeck])?
     /// Last fire-and-forget CloudKit mirror; exposed so tests can await the silent sync.
     @ObservationIgnored private(set) var pendingCloudSync: Task<Void, Never>?
     /// Last fire-and-forget CloudKit deletion; exposed so tests can await it.
@@ -82,13 +84,23 @@ final class LobbyViewModel {
     }
 
     /// Decks shown in the lobby: built-in, custom and community decks minus hidden community ones.
+    /// Cached so repeated reads and body evaluations do not re-filter the whole list.
     var visibleDecks: [WordDeck] {
-        engine.decks.filter { deck in
+        let decks = engine.decks
+        if let cache = visibleDecksCache,
+           cache.source == decks,
+           cache.hidden == hiddenCommunityDeckIDs {
+            return cache.decks
+        }
+        let hidden = hiddenCommunityDeckIDs
+        let filtered = decks.filter { deck in
             if Self.isCommunityDeck(deck) {
-                return !hiddenCommunityDeckIDs.contains(deck.id)
+                return !hidden.contains(deck.id)
             }
             return true
         }
+        visibleDecksCache = (decks, hidden, filtered)
+        return filtered
     }
 
     static func isCommunityDeck(_ deck: WordDeck) -> Bool {

@@ -9,9 +9,14 @@ final class CustomDeckStore {
     private(set) var decks: [WordDeck] = []
 
     @ObservationIgnored private let fileURL: URL
+    @ObservationIgnored private let diskWriter: CustomDeckDiskWriter
+    @ObservationIgnored private var pendingSnapshot: [WordDeck]?
+    @ObservationIgnored private var writeTask: Task<Void, Never>?
 
     init(fileURL: URL? = nil) {
-        self.fileURL = fileURL ?? Self.defaultFileURL()
+        let resolvedURL = fileURL ?? Self.defaultFileURL()
+        self.fileURL = resolvedURL
+        self.diskWriter = CustomDeckDiskWriter(fileURL: resolvedURL)
         load()
     }
 
@@ -61,7 +66,40 @@ final class CustomDeckStore {
         return true
     }
 
+    /// Waits until every scheduled snapshot has been encoded and written to disk.
+    /// Exposed so tests can assert persistence deterministically without sleeping.
+    func flushPendingWrites() async {
+        while let task = writeTask {
+            await task.value
+        }
+    }
+
+    /// Coalesces rapid mutations into a single ordered background write chain.
+    /// The in-memory `decks` array is already updated synchronously by the caller.
     private func persist() {
+        pendingSnapshot = decks
+        guard writeTask == nil else { return }
+        let writer = diskWriter
+        writeTask = Task { [weak self] in
+            while let self, let snapshot = self.pendingSnapshot {
+                self.pendingSnapshot = nil
+                await writer.write(snapshot)
+            }
+            self?.writeTask = nil
+        }
+    }
+}
+
+/// Serializes JSON encoding and disk writes off the main actor.
+/// Actor isolation guarantees writes land in order and never race with each other.
+private actor CustomDeckDiskWriter {
+    private let fileURL: URL
+
+    init(fileURL: URL) {
+        self.fileURL = fileURL
+    }
+
+    func write(_ decks: [WordDeck]) {
         do {
             let directory = fileURL.deletingLastPathComponent()
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

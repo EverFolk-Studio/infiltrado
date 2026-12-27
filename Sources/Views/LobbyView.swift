@@ -234,7 +234,7 @@ struct LobbyView: View {
             SectionHeader(eyebrow: "Mazo de palabras", title: "Elige el terreno", trailing: "\(viewModel.visibleDecks.count) mazos")
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 12) {
+                LazyHStack(spacing: 12) {
                     ForEach(viewModel.visibleDecks) { deck in
                         let isCommunity = LobbyViewModel.isCommunityDeck(deck)
                         DeckCard(
