@@ -428,6 +428,60 @@ extension WordDeck {
                 WordPair(civilianWord: "Masaje", impostorWord: "Abrazo", hint: "Contacto para relajarse"),
                 WordPair(civilianWord: "Verdad o reto", impostorWord: "Yo nunca", hint: "Juego nocturno con amigos")
             ]
+        ),
+        WordDeck(
+            id: "builtin.videojuegos",
+            title: "Videojuegos",
+            subtitle: "Consolas, sagas y partidas",
+            iconName: "gamecontroller.fill",
+            pairs: [
+                WordPair(civilianWord: "Fortnite", impostorWord: "Apex Legends", hint: "Battle royale con disparos y escuadrones"),
+                WordPair(civilianWord: "Minecraft", impostorWord: "Roblox", hint: "Mundos de bloques y minijuegos"),
+                WordPair(civilianWord: "FIFA", impostorWord: "eFootball", hint: "Fútbol en consola"),
+                WordPair(civilianWord: "Mario Kart", impostorWord: "Crash Team Racing", hint: "Carreras con objetos y derrapes"),
+                WordPair(civilianWord: "Zelda", impostorWord: "Elden Ring", hint: "Aventura en mundo abierto"),
+                WordPair(civilianWord: "PlayStation", impostorWord: "Xbox", hint: "Consola de sobremesa"),
+                WordPair(civilianWord: "Nintendo Switch", impostorWord: "Steam Deck", hint: "Consola portátil para jugar donde sea"),
+                WordPair(civilianWord: "Pokémon", impostorWord: "Digimon", hint: "Criaturas que evolucionan y combaten"),
+                WordPair(civilianWord: "GTA", impostorWord: "Red Dead", hint: "Mundo abierto de acción"),
+                WordPair(civilianWord: "Among Us", impostorWord: "Fall Guys", hint: "Partidas rápidas con amigos")
+            ]
+        ),
+        WordDeck(
+            id: "builtin.deportes",
+            title: "Deportes",
+            subtitle: "Estadios, equipos y competiciones",
+            iconName: "sportscourt.fill",
+            pairs: [
+                WordPair(civilianWord: "Fútbol", impostorWord: "Fútbol sala", hint: "Balón, porterías y goles"),
+                WordPair(civilianWord: "Baloncesto", impostorWord: "Balonmano", hint: "Botar el balón y encestar o marcar"),
+                WordPair(civilianWord: "Tenis", impostorWord: "Pádel", hint: "Raqueta o pala y red en medio"),
+                WordPair(civilianWord: "Fórmula 1", impostorWord: "MotoGP", hint: "Velocidad, circuito y podios"),
+                WordPair(civilianWord: "Natación", impostorWord: "Waterpolo", hint: "Piscina, gorro y gafas"),
+                WordPair(civilianWord: "Ciclismo", impostorWord: "Triatlón", hint: "Resistencia sobre dos ruedas"),
+                WordPair(civilianWord: "Champions", impostorWord: "Mundial", hint: "Gran torneo de fútbol"),
+                WordPair(civilianWord: "Árbitro", impostorWord: "Entrenador", hint: "Dirige desde el campo o la banda"),
+                WordPair(civilianWord: "Penalti", impostorWord: "Falta", hint: "Infracción y lanzamiento"),
+                WordPair(civilianWord: "Estadio", impostorWord: "Polideportivo", hint: "Gradas y partidos")
+            ]
+        ),
+        WordDeck(
+            id: "builtin.juvenil",
+            title: "Juvenil (12–13 años)",
+            subtitle: "Instituto, retos y planes con amigos",
+            iconName: "sparkles",
+            pairs: [
+                WordPair(civilianWord: "Instituto", impostorWord: "Colegio", hint: "Clases, pasillos y taquillas"),
+                WordPair(civilianWord: "Mochila", impostorWord: "Estuche", hint: "Lleva libros o lápices"),
+                WordPair(civilianWord: "Excursión", impostorWord: "Campamento", hint: "Salida con el grupo y monitores"),
+                WordPair(civilianWord: "TikTok", impostorWord: "YouTube Shorts", hint: "Vídeos cortos y retos"),
+                WordPair(civilianWord: "Patinaje", impostorWord: "Skate", hint: "Ruedas y equilibrio"),
+                WordPair(civilianWord: "Cumpleaños", impostorWord: "Fiesta de pijama", hint: "Tarta, música y amigos"),
+                WordPair(civilianWord: "Examen", impostorWord: "Trabajo en grupo", hint: "Nota del trimestre"),
+                WordPair(civilianWord: "Recreo", impostorWord: "Extraescolar", hint: "Descanso o actividad fuera de clase"),
+                WordPair(civilianWord: "Cómic", impostorWord: "Manga", hint: "Viñetas e historias ilustradas"),
+                WordPair(civilianWord: "Parque de atracciones", impostorWord: "Bolera", hint: "Plan de fin de semana")
+            ]
         )
     ]
 }
