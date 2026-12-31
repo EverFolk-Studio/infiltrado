@@ -264,6 +264,22 @@ struct VotingView: View {
                     _ = viewModel.confirmVote()
                 }
             }
+
+            if engine.sharePlayIsHost {
+                Button {
+                    withAnimation(.snappy(duration: 0.35)) {
+                        _ = engine.skipVotingToResult()
+                    }
+                } label: {
+                    Text("Revelar sin votar")
+                        .font(.tabletopLabel(12, weight: .semibold))
+                        .foregroundStyle(TabletopTheme.inkSoft)
+                        .frame(minHeight: 40)
+                        .padding(.horizontal, 12)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("voting.skipToResult")
+            }
         }
         .padding(.horizontal, 20)
         .padding(.top, 12)

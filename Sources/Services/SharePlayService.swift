@@ -31,6 +31,8 @@ enum GameAction: Codable, Sendable, Equatable {
     case castVote(targetId: UUID)
     case returnToLobby
     case setImpostorClueMode(ImpostorClueMode)
+    case setVotingEnabled(Bool)
+    case skipVotingToResult
     case playAgainSameTable
     case resetScores
 }
@@ -54,8 +56,80 @@ struct GameSnapshot: Codable, Sendable, Equatable {
     let usedPairIds: Set<UUID>
     let turnDurationSeconds: Int
     let isTimerEnabled: Bool
+    let isVotingEnabled: Bool
     let turnTimeRemaining: Int
     let revision: Int
+
+    init(
+        mode: GameMode,
+        players: [Player],
+        couples: [CouplePair],
+        selectedDeckId: String,
+        impostorCount: Int,
+        impostorClueMode: ImpostorClueMode,
+        phase: GamePhase,
+        assignments: [RoleAssignment],
+        currentRevealIndex: Int,
+        currentSpeakerIndex: Int,
+        votes: [Vote],
+        currentVoterIndex: Int,
+        roundOutcome: RoundOutcome?,
+        roundNumber: Int,
+        roundWordPair: WordPair?,
+        usedPairIds: Set<UUID>,
+        turnDurationSeconds: Int,
+        isTimerEnabled: Bool,
+        isVotingEnabled: Bool = true,
+        turnTimeRemaining: Int,
+        revision: Int
+    ) {
+        self.mode = mode
+        self.players = players
+        self.couples = couples
+        self.selectedDeckId = selectedDeckId
+        self.impostorCount = impostorCount
+        self.impostorClueMode = impostorClueMode
+        self.phase = phase
+        self.assignments = assignments
+        self.currentRevealIndex = currentRevealIndex
+        self.currentSpeakerIndex = currentSpeakerIndex
+        self.votes = votes
+        self.currentVoterIndex = currentVoterIndex
+        self.roundOutcome = roundOutcome
+        self.roundNumber = roundNumber
+        self.roundWordPair = roundWordPair
+        self.usedPairIds = usedPairIds
+        self.turnDurationSeconds = turnDurationSeconds
+        self.isTimerEnabled = isTimerEnabled
+        self.isVotingEnabled = isVotingEnabled
+        self.turnTimeRemaining = turnTimeRemaining
+        self.revision = revision
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        mode = try c.decode(GameMode.self, forKey: .mode)
+        players = try c.decode([Player].self, forKey: .players)
+        couples = try c.decode([CouplePair].self, forKey: .couples)
+        selectedDeckId = try c.decode(String.self, forKey: .selectedDeckId)
+        impostorCount = try c.decode(Int.self, forKey: .impostorCount)
+        impostorClueMode = try c.decode(ImpostorClueMode.self, forKey: .impostorClueMode)
+        phase = try c.decode(GamePhase.self, forKey: .phase)
+        assignments = try c.decode([RoleAssignment].self, forKey: .assignments)
+        currentRevealIndex = try c.decode(Int.self, forKey: .currentRevealIndex)
+        currentSpeakerIndex = try c.decode(Int.self, forKey: .currentSpeakerIndex)
+        votes = try c.decode([Vote].self, forKey: .votes)
+        currentVoterIndex = try c.decode(Int.self, forKey: .currentVoterIndex)
+        roundOutcome = try c.decodeIfPresent(RoundOutcome.self, forKey: .roundOutcome)
+        roundNumber = try c.decode(Int.self, forKey: .roundNumber)
+        roundWordPair = try c.decodeIfPresent(WordPair.self, forKey: .roundWordPair)
+        usedPairIds = try c.decode(Set<UUID>.self, forKey: .usedPairIds)
+        turnDurationSeconds = try c.decode(Int.self, forKey: .turnDurationSeconds)
+        isTimerEnabled = try c.decode(Bool.self, forKey: .isTimerEnabled)
+        isVotingEnabled = try c.decodeIfPresent(Bool.self, forKey: .isVotingEnabled) ?? true
+        turnTimeRemaining = try c.decode(Int.self, forKey: .turnTimeRemaining)
+        revision = try c.decode(Int.self, forKey: .revision)
+    }
 }
 
 enum SharePlayMessage: Codable, Sendable, Equatable {

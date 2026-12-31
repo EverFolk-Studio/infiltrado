@@ -35,13 +35,28 @@ final class ResultViewModel {
         (outcome?.eliminatedPlayerIds ?? []).compactMap { engine.player(with: $0)?.name }
     }
 
+    var hasVotingOutcome: Bool {
+        outcome != nil
+    }
+
+    var infiltratorNames: [String] {
+        engine.assignments
+            .filter(\.isImpostor)
+            .compactMap { engine.player(with: $0.playerId)?.name }
+    }
+
     var eliminatedTitle: String {
+        guard hasVotingOutcome else {
+            let names = infiltratorNames
+            return names.isEmpty ? "Mesa sin veredicto" : names.joined(separator: " & ")
+        }
         let names = eliminatedNames
         return names.isEmpty ? "Mesa sin veredicto" : names.joined(separator: " & ")
     }
 
     var wasInfiltrator: Bool {
-        outcome?.targetWasInfiltrator ?? false
+        guard hasVotingOutcome else { return true }
+        return outcome?.targetWasInfiltrator ?? false
     }
 
     var infiltratorsWon: Bool {
@@ -53,6 +68,9 @@ final class ResultViewModel {
     }
 
     var headline: String {
+        guard hasVotingOutcome else {
+            return "Ronda sin votación"
+        }
         if wasInfiltrator {
             return isCouplesMode ? "¡Pareja infiltrada descubierta!" : "¡Infiltrado descubierto!"
         }
@@ -60,6 +78,9 @@ final class ResultViewModel {
     }
 
     var subheadline: String {
+        guard hasVotingOutcome else {
+            return "Habéis debatido en voz alta sin votar en la app. Aquí tenéis las identidades y las palabras de la ronda."
+        }
         if wasInfiltrator {
             return isCouplesMode
                 ? "La mesa leyó a la pareja a la perfección. Cada pareja inocente suma \(pointsAwarded) puntos."
@@ -71,6 +92,9 @@ final class ResultViewModel {
     }
 
     var stampText: String {
+        guard hasVotingOutcome else {
+            return isCouplesMode ? "PAREJA INFILTRADA" : "INFILTRADO DE LA RONDA"
+        }
         if wasInfiltrator {
             return isCouplesMode ? "ERA PAREJA INFILTRADA" : "ERA INFILTRADO"
         }
@@ -82,7 +106,10 @@ final class ResultViewModel {
     }
 
     var eliminatedCaption: String {
-        isCouplesMode ? "PAREJA ELIMINADA" : "JUGADOR ELIMINADO"
+        guard hasVotingOutcome else {
+            return "REVELACIÓN DIRECTA"
+        }
+        return isCouplesMode ? "PAREJA ELIMINADA" : "JUGADOR ELIMINADO"
     }
 
     var civilianWord: String? {

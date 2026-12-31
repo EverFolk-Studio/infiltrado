@@ -32,6 +32,7 @@ final class GameEngine {
     private(set) var connectionMode: ConnectionMode = .local
     var impostorCount: Int = 1
     var impostorClueMode: ImpostorClueMode = .similarWord
+    var isVotingEnabled: Bool = true
     private(set) var decks: [WordDeck]
     private(set) var selectedDeckID: String
     private(set) var validationMessage: String?
@@ -537,6 +538,22 @@ final class GameEngine {
         return moved
     }
 
+    func setVotingEnabled(_ enabled: Bool) {
+        guard phase == .lobby else { return }
+        if forwardToHost(.setVotingEnabled(enabled)) { return }
+        isVotingEnabled = enabled
+        publishSnapshotIfHost()
+    }
+
+    @discardableResult
+    func skipVotingToResult() -> Bool {
+        guard phase == .speaking || phase == .voting else { return false }
+        if forwardToHost(.skipVotingToResult) { return true }
+        let moved = performSkipVotingToResult()
+        if moved { publishSnapshotIfHost() }
+        return moved
+    }
+
     @discardableResult
     func castVote(targetId: UUID) -> Bool {
         guard phase == .voting else { return false }
@@ -669,10 +686,25 @@ final class GameEngine {
     @discardableResult
     private func performGoToVoting() -> Bool {
         guard phase == .speaking else { return false }
+        guard isVotingEnabled else {
+            return performSkipVotingToResult()
+        }
         stopTimer()
         votes = []
         currentVoterIndex = 0
         phase = .voting
+        return true
+    }
+
+    @discardableResult
+    private func performSkipVotingToResult() -> Bool {
+        guard phase == .speaking || phase == .voting else { return false }
+        stopTimer()
+        votes = []
+        currentVoterIndex = 0
+        roundOutcome = nil
+        analytics.track(.roundCompleted, metadata: ["roundNumber": "\(roundNumber)", "skippedVoting": "true"])
+        phase = .result
         return true
     }
 
@@ -838,6 +870,12 @@ final class GameEngine {
             guard phase == .lobby else { return }
             impostorClueMode = mode
             publishSnapshotIfHost()
+        case .setVotingEnabled(let enabled):
+            guard phase == .lobby else { return }
+            isVotingEnabled = enabled
+            publishSnapshotIfHost()
+        case .skipVotingToResult:
+            if performSkipVotingToResult() { publishSnapshotIfHost() }
         case .playAgainSameTable:
             guard phase == .result else { return }
             if performStartRound() { publishSnapshotIfHost() }
@@ -877,6 +915,7 @@ final class GameEngine {
             usedPairIds: usedPairIds,
             turnDurationSeconds: turnDurationSeconds,
             isTimerEnabled: isTimerEnabled,
+            isVotingEnabled: isVotingEnabled,
             turnTimeRemaining: turnTimeRemaining,
             revision: revision
         )
@@ -921,6 +960,7 @@ final class GameEngine {
         if let pair = snapshot.roundWordPair { lastWordPairID = pair.id }
         turnDurationSeconds = max(snapshot.turnDurationSeconds, 1)
         isTimerEnabled = snapshot.isTimerEnabled
+        isVotingEnabled = snapshot.isVotingEnabled
         turnTimeRemaining = min(max(snapshot.turnTimeRemaining, 0), turnDurationSeconds)
         revision = snapshot.revision
         validationMessage = nil

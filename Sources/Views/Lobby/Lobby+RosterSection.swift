@@ -4,12 +4,43 @@ extension LobbyView {
 
     @ViewBuilder
     var rosterSection: some View {
-        switch viewModel.selectedMode {
-        case .classic:
-            classicRosterSection
-        case .couples:
-            couplesRosterSection
+        VStack(alignment: .leading, spacing: 14) {
+            votingToggleCard
+
+            switch viewModel.selectedMode {
+            case .classic:
+                classicRosterSection
+            case .couples:
+                couplesRosterSection
+            }
         }
+    }
+
+    private var votingToggleBinding: Binding<Bool> {
+        Binding(
+            get: { engine.isVotingEnabled },
+            set: { engine.setVotingEnabled($0) }
+        )
+    }
+
+    private var votingToggleCard: some View {
+        Toggle(isOn: votingToggleBinding) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Votación en la app")
+                    .font(.tabletopBody(15, weight: .semibold))
+                    .foregroundStyle(TabletopTheme.ink)
+                Text(engine.isVotingEnabled
+                     ? "Cada jugador vota en secreto desde el móvil."
+                     : "Sin votación: al acabar las pistas se revela directo.")
+                    .font(.tabletopBody(12))
+                    .foregroundStyle(TabletopTheme.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .tint(TabletopTheme.crimson)
+        .disabled(!viewModel.canEditTable)
+        .tactileCard(padding: 16, cornerRadius: 18, elevation: 0.7)
+        .accessibilityIdentifier("lobby.votingToggle")
     }
 
     private var impostorBinding: Binding<Int> {

@@ -281,8 +281,8 @@ struct SpeakingRoundView: View {
 
             if viewModel.isLastSpeaker {
                 TabletopPrimaryButton(
-                    title: "Ir a votar",
-                    systemImage: "checkmark.seal.fill",
+                    title: engine.isVotingEnabled ? "Ir a votar" : "Revelar infiltrado",
+                    systemImage: engine.isVotingEnabled ? "checkmark.seal.fill" : "eye.fill",
                     iconLeading: true,
                     tint: TabletopTheme.crimson
                 ) {
@@ -292,7 +292,10 @@ struct SpeakingRoundView: View {
                 }
             } else {
                 HStack(spacing: 10) {
-                    TabletopSecondaryButton(title: "Ir a votar", systemImage: "checkmark.seal.fill") {
+                    TabletopSecondaryButton(
+                        title: engine.isVotingEnabled ? "Ir a votar" : "Revelar",
+                        systemImage: engine.isVotingEnabled ? "checkmark.seal.fill" : "eye.fill"
+                    ) {
                         withAnimation(.snappy(duration: 0.35)) {
                             viewModel.goToVoting()
                         }
