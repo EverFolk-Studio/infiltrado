@@ -482,6 +482,24 @@ extension WordDeck {
                 WordPair(civilianWord: "Cómic", impostorWord: "Manga", hint: "Viñetas e historias ilustradas"),
                 WordPair(civilianWord: "Parque de atracciones", impostorWord: "Bolera", hint: "Plan de fin de semana")
             ]
+        ),
+        WordDeck(
+            id: "builtin.picanteduro",
+            title: "Picante +18",
+            subtitle: "Solo adultos, parejas y sin filtro",
+            iconName: "flame.circle.fill",
+            pairs: [
+                WordPair(civilianWord: "Lencería", impostorWord: "Ligueros", hint: "Prenda íntima para una noche especial"),
+                WordPair(civilianWord: "Vibrador", impostorWord: "Juguete erótico", hint: "Accesorio de placer en pareja"),
+                WordPair(civilianWord: "Trío", impostorWord: "Intercambio", hint: "Fantasía compartida con más gente"),
+                WordPair(civilianWord: "Motel", impostorWord: "Suite con jacuzzi", hint: "Escapada nocturna para dos"),
+                WordPair(civilianWord: "Striptease", impostorWord: "Baile privado", hint: "Quitarse la ropa al ritmo de la música"),
+                WordPair(civilianWord: "Esposas", impostorWord: "Antifaz", hint: "Accesorio para jugar en la cama"),
+                WordPair(civilianWord: "Noche de pasión", impostorWord: "Mañanero", hint: "Momento íntimo en pareja"),
+                WordPair(civilianWord: "Foto picante", impostorWord: "Sexting", hint: "Mensaje subido de tono por móvil"),
+                WordPair(civilianWord: "Lubricante", impostorWord: "Aceite de masaje", hint: "Para deslizar mejor las manos"),
+                WordPair(civilianWord: "Fetiche", impostorWord: "Fantasía", hint: "Deseo secreto que cuesta confesar")
+            ]
         )
     ]
 }
